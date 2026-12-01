@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+  <!-- 仅用于演示：模拟学生证照片，真实项目由用户上传 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef4ff"/>
+      <stop offset="1" stop-color="#dfe9ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <rect x="24" y="24" width="592" height="352" rx="14" fill="#ffffff" stroke="#c9d8f5" stroke-width="2"/>
+  <rect x="24" y="24" width="592" height="64" rx="14" fill="#2b6cf6"/>
+  <rect x="24" y="60" width="592" height="28" fill="#2b6cf6"/>
+  <text x="48" y="66" fill="#ffffff" font-size="24" font-family="Microsoft YaHei, sans-serif" font-weight="bold">校园接单平台 · 学生身份证明（演示样例）</text>
+  <circle cx="118" cy="200" r="52" fill="#dbe6ff" stroke="#a9c1f0" stroke-width="2"/>
+  <text x="118" y="212" fill="#7b93c9" font-size="28" text-anchor="middle" font-family="Microsoft YaHei, sans-serif">照片</text>
+  <text x="200" y="150" fill="#1f2a44" font-size="21" font-family="Microsoft YaHei, sans-serif">姓　　名：罗锦涛</text>
+  <text x="200" y="192" fill="#1f2a44" font-size="21" font-family="Microsoft YaHei, sans-serif">学　　号：20230101</text>
+  <text x="200" y="234" fill="#1f2a44" font-size="21" font-family="Microsoft YaHei, sans-serif">院　　系：计算机学院</text>
+  <text x="200" y="276" fill="#1f2a44" font-size="21" font-family="Microsoft YaHei, sans-serif">证件状态：已注册在籍</text>
+  <text x="48" y="348" fill="#8a94a6" font-size="15" font-family="Microsoft YaHei, sans-serif">本图片为系统演示用占位样例，真实学生证照片由用户在上传时提交，仅管理员可见。</text>
+</svg>

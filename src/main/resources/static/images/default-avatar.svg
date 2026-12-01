@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- 默认头像：蓝色圆形底 + 白色人形剪影 -->
+  <circle cx="64" cy="64" r="64" fill="#dce8ff"/>
+  <circle cx="64" cy="50" r="22" fill="#8aa8e8"/>
+  <path d="M20 118c6-26 24-40 44-40s38 14 44 40" fill="#8aa8e8"/>
+</svg>

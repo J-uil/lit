@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('公告')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('notice')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>系统公告</h1>
+            <p>平台规则、活动与维护通知</p>
+        </div>
+    </div>
+
+    <div class="detail-main">
+        <a class="card" th:each="a : ${list}" th:href="@{/announcements/{id}(id=${a.id})}"
+           style="display:block;padding:18px 20px;transition:.16s">
+            <div style="display:flex;align-items:center;gap:10px">
+                <span class="chip chip-red" th:if="${a.top}">置顶</span>
+                <h3 style="margin:0;font-size:17px" th:text="${a.title}">公告标题</h3>
+                <span style="margin-left:auto;color:#8a94a6;font-size:12px" th:text="${a.createdText}">时间</span>
+            </div>
+            <p style="margin:8px 0 0;color:#6b7280;font-size:13px" th:text="${a.summary}">摘要</p>
+            <div style="margin-top:8px;color:#98a2b3;font-size:12px">
+                <span th:text="'发布人 ' + ${a.publisher}">发布人</span> ·
+                <span th:text="'👁 ' + ${a.views}">浏览</span>
+            </div>
+        </a>
+
+        <div class="card empty" th:if="${list.isEmpty()}">
+            <div class="icon">📢</div>
+            还没有发布公告
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

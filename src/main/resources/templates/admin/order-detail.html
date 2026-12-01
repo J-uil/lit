@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('订单详情')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('orders')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('订单详情', '含完整操作日志，可强制取消')}"></div>
+
+    <div class="content">
+        <div style="margin-bottom:14px"><a class="btn btn-ghost btn-sm" th:href="@{/admin/orders}">← 返回订单列表</a></div>
+
+        <div class="detail-grid">
+            <div class="detail-main">
+                <div class="card">
+                    <div class="detail-status">
+                        <span class="chip" th:classappend="'chip-' + ${order.status.color}" th:text="${order.status.label}">状态</span>
+                        <span class="cat-chip" th:text="${order.category.name}">类型</span>
+                        <span class="no" th:text="'订单号 ' + ${order.orderNo}">订单号</span>
+                    </div>
+                    <div class="detail-title" th:text="${order.title}">标题</div>
+                    <div class="detail-reward">
+                        <span class="reward" style="font-size:24px" th:text="'¥' + ${#numbers.formatDecimal(order.reward,1,2)}">¥</span>
+                        <span style="color:#8a94a6;font-size:12.5px" th:text="'浏览 ' + ${order.viewCount} + ' 次'">浏览</span>
+                    </div>
+                    <div class="detail-meta">
+                        <div><span>发布者</span><b th:text="${order.publisher.displayName}">发布者</b></div>
+                        <div><span>接单者</span><b th:text="${order.accepterName}">待接单</b></div>
+                        <div><span>取件 / 起点</span><b th:text="${order.pickupAddress != null ? order.pickupAddress : '—'}">—</b></div>
+                        <div><span>送达 / 终点</span><b th:text="${order.deliveryAddress != null ? order.deliveryAddress : '—'}">—</b></div>
+                        <div><span>截止时间</span><b th:text="${order.deadlineText}">—</b></div>
+                        <div><span>发布时间</span><b th:text="${order.createdText}">—</b></div>
+                    </div>
+                    <div class="detail-desc" th:text="${order.description}">描述</div>
+                    <div th:if="${order.finishProof != null}" style="margin:14px 20px;padding:12px;background:#e9f8ef;border-radius:10px">
+                        <b style="color:#15803d;font-size:12.5px">完成说明</b>
+                        <div th:text="${order.finishProof}">说明</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3>订单操作日志</h3><span class="sub">透明化核心：所有操作不可删除</span></div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div class="tl-item" th:each="log : ${logs}">
+                                <span class="tl-dot" th:classappend="${log.dotColor}"></span>
+                                <div class="tl-head">
+                                    <b th:text="${log.action.label}">动作</b>
+                                    <span class="chip chip-gray" th:text="${log.operatorName}">操作人</span>
+                                    <span class="tl-time" th:text="${log.timeText}">时间</span>
+                                </div>
+                                <div class="tl-content" th:text="${log.content}">内容</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3>双方互评</h3></div>
+                    <div class="card-body">
+                        <div class="review-item" th:each="r : ${reviews}">
+                            <div class="head">
+                                <b th:text="${r.fromUser.displayName} + ' → ' + ${r.toUser.displayName}">评价</b>
+                                <span class="stars" th:text="${r.stars}">★★★★★</span>
+                                <span class="tl-time" th:text="${r.createdText}">时间</span>
+                            </div>
+                            <p th:text="${r.content}">内容</p>
+                        </div>
+                        <div class="empty" style="padding:16px" th:if="${reviews.isEmpty()}">暂无评价</div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="detail-main" style="gap:14px">
+                <div class="card side-card">
+                    <div class="card-head"><h3>风险管理</h3></div>
+                    <div class="card-body">
+                        <div class="party">
+                            <span class="avatar" th:text="${order.publisher.avatarText}">A</span>
+                            <div class="info">
+                                <strong th:text="${order.publisher.displayName} + '（发布者）'">发布者</strong>
+                                <small th:text="'信用 ' + ${order.publisher.creditScore} + ' 分 · ' + (${order.publisher.verified} ? '已实名' : '未实名')">信用</small>
+                            </div>
+                        </div>
+                        <div class="party" th:if="${order.accepter != null}">
+                            <span class="avatar" th:text="${order.accepter.avatarText}">B</span>
+                            <div class="info">
+                                <strong th:text="${order.accepter.displayName} + '（接单者）'">接单者</strong>
+                                <small th:text="'信用 ' + ${order.accepter.creditScore} + ' 分 · ' + (${order.accepter.verified} ? '已实名' : '未实名')">信用</small>
+                            </div>
+                        </div>
+
+                        <div style="margin-top:14px" th:if="${order.status.name() != 'COMPLETED' and order.status.name() != 'CANCELLED'}">
+                            <details>
+                                <summary class="btn btn-danger btn-sm" style="list-style:none">强制取消订单</summary>
+                                <form th:action="@{/admin/orders/{id}/cancel(id=${order.id})}" method="post"
+                                      style="display:flex;gap:8px;margin-top:10px">
+                                    <input type="text" name="reason" placeholder="取消原因" required>
+                                    <button class="btn btn-danger btn-sm" type="submit">确认</button>
+                                </form>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head"><h3>时间节点</h3></div>
+                    <div class="card-body" style="font-size:12.5px;color:#4b5563;line-height:2">
+                        接单：<span th:text="${order.acceptedAt != null ? order.acceptedText : '—'}">—</span><br>
+                        提交：<span th:text="${order.submittedAt != null ? order.submittedText : '—'}">—</span><br>
+                        完成：<span th:text="${order.completedAt != null ? order.completedText : '—'}">—</span><br>
+                        取消原因：<span th:text="${order.cancelReason != null ? order.cancelReason : '—'}">—</span>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+</body>
+</html>

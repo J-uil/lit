@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('系统公告')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('notices')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('系统公告', '发布规则、活动与维护通知')}"></div>
+
+    <div class="content">
+        <div class="panel-grid" style="grid-template-columns: .8fr 1.2fr;margin-top:0">
+            <div class="admin-card">
+                <div class="head"><h3>发布新公告</h3></div>
+                <div class="body">
+                    <form th:action="@{/admin/announcements}" method="post">
+                        <div class="field">
+                            <label>标题</label>
+                            <input type="text" name="title" placeholder="如：平台服务规范（试运行版）" required>
+                        </div>
+                        <div class="field">
+                            <label>内容</label>
+                            <textarea name="content" rows="8" placeholder="支持换行，建议分条列出规则" required></textarea>
+                        </div>
+                        <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:14px">
+                            <input type="checkbox" name="top" value="true" style="width:auto"> 置顶显示
+                        </label>
+                        <button class="btn btn-primary" type="submit">发布公告</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <div class="head"><h3>已发布公告</h3><span style="color:#98a2b3;font-size:12px"
+                        th:text="'共 ' + ${#lists.size(list)} + ' 条'">共 0 条</span></div>
+                <div class="body flush">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th>标题</th><th>发布人</th><th>浏览</th><th>时间</th><th>操作</th></tr></thead>
+                            <tbody>
+                            <tr th:each="a : ${list}">
+                                <td>
+                                    <span class="chip chip-red" th:if="${a.top}" style="margin-right:6px">置顶</span>
+                                    <a th:href="@{/announcements/{id}(id=${a.id})}" th:text="${a.title}">标题</a>
+                                </td>
+                                <td th:text="${a.publisher}">发布人</td>
+                                <td th:text="${a.views}">0</td>
+                                <td style="color:#98a2b3;font-size:12px" th:text="${a.createdText}">时间</td>
+                                <td>
+                                    <form class="inline-form" th:action="@{/admin/announcements/{id}/top(id=${a.id})}" method="post">
+                                        <button class="btn btn-ghost btn-sm" type="submit"
+                                                th:text="${a.top ? '取消置顶' : '置顶'}">置顶</button>
+                                    </form>
+                                    <form class="inline-form" th:action="@{/admin/announcements/{id}/delete(id=${a.id})}" method="post">
+                                        <button class="btn btn-danger btn-sm" type="submit">删除</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty" th:if="${list.isEmpty()}">还没有公告</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('实名认证审核')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('auths')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('实名认证审核', '核对学生身份，决定是否开放接单权限')}"></div>
+
+    <div class="content">
+        <div class="status-tabs">
+            <a th:href="@{/admin/auths}" th:classappend="${status == null} ? 'on'">全部</a>
+            <a th:href="@{/admin/auths(status='PENDING')}"
+               th:classappend="${status != null and status.name() == 'PENDING'} ? 'on'">
+                待审核 <span th:if="${pendingCount > 0}" th:text="'(' + ${pendingCount} + ')'">(1)</span>
+            </a>
+            <a th:href="@{/admin/auths(status='APPROVED')}"
+               th:classappend="${status != null and status.name() == 'APPROVED'} ? 'on'">已通过</a>
+            <a th:href="@{/admin/auths(status='REJECTED')}"
+               th:classappend="${status != null and status.name() == 'REJECTED'} ? 'on'">已驳回</a>
+        </div>
+
+        <div th:each="a : ${list}" class="auth-row">
+            <div>
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                    <span class="avatar" th:text="${a.user.avatarText}">A</span>
+                    <div>
+                        <strong th:text="${a.user.displayName}">同学</strong>
+                        <div style="color:#98a2b3;font-size:11.5px"
+                             th:text="'@' + ${a.user.username} + ' · 信用 ' + ${a.user.creditScore} + ' 分'">账号</div>
+                    </div>
+                    <span class="chip" th:classappend="'chip-' + ${a.status.color}" th:text="${a.status.label}">待审核</span>
+                    <span style="margin-left:auto;color:#98a2b3;font-size:12px" th:text="'提交 ' + ${a.submitText}">时间</span>
+                </div>
+
+                <div class="auth-fields">
+                    <div><span>真实姓名</span><br><b th:text="${a.realName}">罗锦涛</b></div>
+                    <div><span>身份证号</span><br><b th:text="${a.maskedIdCard}">脱敏</b></div>
+                    <div><span>学号</span><br><b th:text="${a.studentNo}">20230101</b></div>
+                    <div><span>院系</span><br><b th:text="${a.college != null ? a.college : '—'}">计算机学院</b></div>
+                </div>
+
+                <div th:if="${a.rejectReason != null}" class="alert alert-err" style="margin:10px 0 0">
+                    驳回原因：<span th:text="${a.rejectReason}">原因</span>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
+                    <form th:action="@{/admin/auths/{id}/approve(id=${a.id})}" method="post" style="margin:0"
+                          th:if="${a.status.name() != 'APPROVED'}">
+                        <button class="btn btn-success btn-sm" type="submit">审核通过</button>
+                    </form>
+                    <form th:action="@{/admin/auths/{id}/reject(id=${a.id})}" method="post"
+                          style="display:flex;gap:6px;margin:0" th:if="${a.status.name() != 'REJECTED'}">
+                        <input type="text" name="reason" placeholder="驳回原因" style="width:180px">
+                        <button class="btn btn-danger btn-sm" type="submit">驳回</button>
+                    </form>
+                    <span style="color:#98a2b3;font-size:12px" th:if="${a.status.name() == 'APPROVED'}"
+                          th:text="'审核人 ' + ${a.auditor} + ' · ' + ${a.auditText}">审核信息</span>
+                </div>
+            </div>
+
+            <div>
+                <a th:if="${a.cardImage != null}" th:href="${a.cardImage}" target="_blank">
+                    <img class="proof-img" th:src="${a.cardImage}" alt="学生证照片">
+                </a>
+                <div class="proof-img" th:unless="${a.cardImage != null}"
+                     style="display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:13px;background:#f5f7fb">
+                    未上传照片
+                </div>
+                <div style="color:#98a2b3;font-size:11.5px;margin-top:6px;text-align:center">点击可查看大图</div>
+            </div>
+        </div>
+
+        <div class="empty" th:if="${list.isEmpty()}">暂无认证申请</div>
+    </div>
+</div>
+</body>
+</html>

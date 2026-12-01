@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('数据看板')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('dashboard')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('数据看板', '平台运行概览')}"></div>
+
+    <div class="content">
+        <!-- KPI -->
+        <div class="kpi-grid">
+            <div class="kpi"><span class="bar blue"></span><span>注册用户</span><strong th:text="${stats.totalUsers}">0</strong>
+                <small th:text="'实名认证 ' + ${stats.verifiedUsers} + ' 人 · 封禁 ' + ${stats.bannedUsers} + ' 人'">实名</small></div>
+            <div class="kpi"><span class="bar green"></span><span>订单总数</span><strong th:text="${stats.totalOrders}">0</strong>
+                <small th:text="'今日新增 ' + ${stats.todayOrders} + ' 单'">今日</small></div>
+            <div class="kpi"><span class="bar orange"></span><span>待接单</span><strong th:text="${stats.pendingOrders}">0</strong>
+                <small>需要更多同学参与</small></div>
+            <div class="kpi"><span class="bar purple"></span><span>已完成</span><strong th:text="${stats.completedOrders}">0</strong>
+                <small th:text="'今日完成 ' + ${stats.todayCompleted} + ' 单'">今日完成</small></div>
+            <div class="kpi"><span class="bar blue"></span><span>累计浏览</span><strong th:text="${stats.totalViews}">0</strong>
+                <small>含重复浏览次数</small></div>
+            <div class="kpi"><span class="bar orange"></span><span>待审核实名</span><strong th:text="${stats.pendingAuths}">0</strong>
+                <small>请及时处理</small></div>
+            <div class="kpi"><span class="bar red"></span><span>待处理举报</span><strong th:text="${stats.pendingReports}">0</strong>
+                <small>纠纷需人工介入</small></div>
+            <div class="kpi"><span class="bar red"></span><span>违约记录</span><strong th:text="${stats.totalViolations}">0</strong>
+                <small>逃单 / 中途取消</small></div>
+        </div>
+
+        <!-- 资金概况：与上面的“业务量”分开，一眼看清钱怎么流动 -->
+        <div class="kpi-grid" style="margin-top:14px">
+            <div class="kpi"><span class="bar blue"></span><span>交易总额（GMV）</span>
+                <strong style="color:#2b6cf6" th:text="'¥' + ${#numbers.formatDecimal(stats.fundTotal, 1, 2)}">¥0.00</strong>
+                <small>全站订单报酬合计</small></div>
+            <div class="kpi"><span class="bar green"></span><span>已结算金额</span>
+                <strong style="color:#16a34a" th:text="'¥' + ${#numbers.formatDecimal(stats.fundSettled, 1, 2)}">¥0.00</strong>
+                <small th:text="'占总额 ' + ${#numbers.formatDecimal(stats.settledRate, 1, 1)} + '%，已完成订单'">占总额 0%</small></div>
+            <div class="kpi"><span class="bar orange"></span><span>在途资金</span>
+                <strong style="color:#d97706" th:text="'¥' + ${#numbers.formatDecimal(stats.fundInTransit, 1, 2)}">¥0.00</strong>
+                <small th:text="'待成交 ¥' + ${#numbers.formatDecimal(stats.fundWaiting, 1, 2)} + ' 无人接单'">待成交</small></div>
+            <div class="kpi"><span class="bar red"></span><span>资金流失</span>
+                <strong style="color:#e5484d" th:text="'¥' + ${#numbers.formatDecimal(stats.fundLost, 1, 2)}">¥0.00</strong>
+                <small th:text="'占总额 ' + ${#numbers.formatDecimal(stats.lostRate, 1, 1)} + '%，取消或超时'">占总额 0%</small></div>
+        </div>
+
+        <!-- 图表 -->
+        <div class="chart-grid">
+            <div class="admin-card">
+                <div class="head"><h3>近 7 天新增订单</h3><span style="font-size:12px;color:#98a2b3">按发布时间统计</span></div>
+                <div class="body"><div id="chartDays" class="chart-box"></div></div>
+            </div>
+            <div class="admin-card">
+                <div class="head"><h3>订单状态分布</h3><span style="font-size:12px;color:#98a2b3">实时</span></div>
+                <div class="body"><div id="chartStatus" class="chart-box"></div></div>
+            </div>
+        </div>
+
+        <!-- 资金流动：饼图 + 每一行占比柱形图 -->
+        <div class="chart-grid" style="grid-template-columns:.95fr 1.05fr">
+            <div class="admin-card">
+                <div class="head"><h3>金钱流动占比</h3>
+                    <span style="font-size:12px;color:#98a2b3" th:text="'合计 ¥' + ${#numbers.formatDecimal(stats.fundTotal, 1, 2)}">合计</span></div>
+                <div class="body"><div id="chartFund" class="chart-box"></div></div>
+            </div>
+            <div class="admin-card">
+                <div class="head"><h3>每一行资金占比</h3><span style="font-size:12px;color:#98a2b3">按服务分类统计</span></div>
+                <div class="body"><div id="chartFundRows" class="chart-box"></div></div>
+            </div>
+        </div>
+
+        <div class="chart-grid" style="grid-template-columns: .8fr 1.2fr">
+            <div class="admin-card">
+                <div class="head"><h3>服务类型占比</h3></div>
+                <div class="body"><div id="chartCategory" class="chart-box"></div></div>
+            </div>
+
+            <div class="admin-card">
+                <div class="head"><h3>最新订单</h3><a th:href="@{/admin/orders}">全部订单 ›</a></div>
+                <div class="body flush">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                            <tr><th>订单</th><th>发布者</th><th>报酬</th><th>金额占比</th><th>状态</th><th>时间</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${latestRows}">
+                                <td><a th:href="@{/admin/orders/{id}(id=${r.order.id})}" th:text="${r.order.title}">标题</a></td>
+                                <td th:text="${r.order.publisher.displayName}">发布者</td>
+                                <td style="color:#ff7a45;font-weight:700" th:text="'¥' + ${#numbers.formatDecimal(r.order.reward,1,2)}">¥5</td>
+                                <td>
+                                    <!-- 每一行占比：迷你条形 + 百分比，和右侧柱形图同一口径 -->
+                                    <div class="share-cell">
+                                        <div class="share-bar"><span th:style="'width:' + ${r.share} + '%'"></span></div>
+                                        <small th:text="${#numbers.formatDecimal(r.share,1,1)} + '%'">0%</small>
+                                    </div>
+                                </td>
+                                <td><span class="chip" th:classappend="'chip-' + ${r.order.status.color}" th:text="${r.order.status.label}">状态</span></td>
+                                <td style="color:#98a2b3;font-size:12px" th:text="${r.order.createdText}">时间</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-grid">
+            <div class="admin-card">
+                <div class="head"><h3>待审核实名认证</h3><a th:href="@{/admin/auths}">去审核 ›</a></div>
+                <div class="body flush">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th>用户</th><th>真实姓名</th><th>学号</th><th>提交时间</th><th>操作</th></tr></thead>
+                            <tbody>
+                            <tr th:each="a : ${pendingAuthList}">
+                                <td>
+                                    <div class="mini-user">
+                                        <span class="avatar" th:text="${a.user.avatarText}">A</span>
+                                        <span><strong th:text="${a.user.displayName}">同学</strong>
+                                        <small th:text="'@' + ${a.user.username}">账号</small></span>
+                                    </div>
+                                </td>
+                                <td th:text="${a.maskedRealName}">罗**</td>
+                                <td th:text="${a.studentNo}">学号</td>
+                                <td style="color:#98a2b3;font-size:12px" th:text="${a.submitText}">时间</td>
+                                <td>
+                                    <form class="inline-form" th:action="@{/admin/auths/{id}/approve(id=${a.id})}" method="post">
+                                        <button class="btn btn-success btn-sm" type="submit">通过</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <div class="empty" style="padding:20px" th:if="${pendingAuthList.isEmpty()}">没有待审核的认证</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <div class="head"><h3>热门订单（按浏览）</h3><a th:href="@{/admin/browse}">浏览明细 ›</a></div>
+                <div class="body">
+                    <div class="hot-list">
+                        <div class="hot-item" th:each="h, i : ${stats.hotOrders}">
+                            <span class="rank" th:text="${i.count}">1</span>
+                            <a class="txt" th:href="@{/admin/orders/{id}(id=${h.order.id})}" th:text="${h.order.title}">订单</a>
+                            <span class="num" th:text="${h.views} + ' 次'">0</span>
+                        </div>
+                        <div class="empty" style="padding:14px" th:if="${stats.hotOrders.isEmpty()}">暂无浏览数据</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/echarts.min.js}"></script>
+<script th:inline="javascript">
+    /* 后端通过 StatsService 汇总的数据，直接序列化成 JS 变量 */
+    var dayLabels = /*[[${stats.dayLabels}]]*/ [];
+    var dayValues = /*[[${stats.dayValues}]]*/ [];
+    var statusChart = /*[[${stats.statusChart}]]*/ [];
+    var categoryChart = /*[[${stats.categoryChart}]]*/ [];
+    var fundChart = /*[[${stats.fundChart}]]*/ [];
+    var fundRows = /*[[${stats.categoryFundChart}]]*/ [];
+    var fundTotal = /*[[${stats.fundTotal}]]*/ 0;
+
+    /* 金额格式化：¥1,234.56 */
+    function money(v) {
+        return '¥' + Number(v || 0).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    }
+
+    var C = {
+        blue: '#2b6cf6', green: '#16a34a', orange: '#f59e0b',
+        red: '#e5484d', purple: '#7c3aed', gray: '#94a3b8', cyan: '#06b6d4'
+    };
+    var palette = [C.blue, C.orange, C.green, C.purple, C.red, C.cyan, C.gray];
+
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof echarts === 'undefined') { return; }
+
+        // 1. 近 7 天订单量（柱状图 + 渐变）
+        var days = echarts.init(document.getElementById('chartDays'));
+        days.setOption({
+            grid: {left: 46, right: 18, top: 20, bottom: 34},
+            tooltip: {trigger: 'axis'},
+            xAxis: {
+                type: 'category', data: dayLabels,
+                axisLine: {lineStyle: {color: '#e6ebf3'}},
+                axisLabel: {color: '#8a94a6', fontSize: 11}
+            },
+            yAxis: {
+                type: 'value', minInterval: 1,
+                splitLine: {lineStyle: {color: '#f1f4fa'}},
+                axisLabel: {color: '#8a94a6', fontSize: 11}
+            },
+            series: [{
+                type: 'bar', data: dayValues, barWidth: 26,
+                itemStyle: {
+                    borderRadius: [6, 6, 0, 0],
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        {offset: 0, color: '#5b8dff'}, {offset: 1, color: '#2b6cf6'}
+                    ])
+                },
+                label: {show: true, position: 'top', color: '#2b6cf6', fontSize: 11}
+            }]
+        });
+
+        // 2. 订单状态分布（环形图）
+        var status = echarts.init(document.getElementById('chartStatus'));
+        status.setOption({
+            tooltip: {trigger: 'item', formatter: '{b}: {c} 单 ({d}%)'},
+            legend: {orient: 'vertical', right: 8, top: 'center', textStyle: {color: '#6b7280', fontSize: 11}, itemWidth: 9, itemHeight: 9},
+            color: palette,
+            series: [{
+                type: 'pie', radius: ['46%', '70%'], center: ['38%', '50%'],
+                data: statusChart,
+                label: {show: true, fontSize: 11, color: '#4b5563'},
+                itemStyle: {borderColor: '#fff', borderWidth: 2}
+            }]
+        });
+
+        // 3. 服务类型占比
+        var category = echarts.init(document.getElementById('chartCategory'));
+        category.setOption({
+            tooltip: {trigger: 'item', formatter: '{b}: {c} 单 ({d}%)'},
+            color: palette,
+            series: [{
+                type: 'pie', radius: '64%', center: ['50%', '52%'],
+                roseType: 'radius',
+                data: categoryChart,
+                label: {fontSize: 11, color: '#4b5563'}
+            }]
+        });
+
+        // 4. 金钱流动占比（环形饼图：已结算 / 在途 / 待成交 / 已流失）
+        var fundBox = document.getElementById('chartFund');
+        var fundData = fundChart.filter(function (d) { return Number(d.value) > 0; });
+        if (fundData.length === 0) {
+            fundBox.innerHTML = '<div class="empty" style="padding:60px 0">暂无资金流动数据</div>';
+        } else {
+            var fund = echarts.init(fundBox);
+            fund.setOption({
+                tooltip: {trigger: 'item', formatter: function (p) { return p.name + '<br/>' + money(p.value) + '（' + p.percent + '%）'; }},
+                color: ['#16a34a', '#2b6cf6', '#f59e0b', '#e5484d'],
+                title: {
+                    text: money(fundTotal), subtext: '资金总额',
+                    left: 'center', top: '34%', textAlign: 'center',
+                    textStyle: {fontSize: 17, fontWeight: 700, color: '#1b2333'},
+                    subtextStyle: {fontSize: 11, color: '#98a2b3'}
+                },
+                series: [{
+                    type: 'pie', radius: ['46%', '64%'], center: ['50%', '46%'],
+                    avoidLabelOverlap: true, minAngle: 8,
+                    data: fundData,
+                    itemStyle: {borderColor: '#fff', borderWidth: 3, borderRadius: 4},
+                    label: {
+                        show: true, fontSize: 11, color: '#4b5563', lineHeight: 15,
+                        formatter: function (p) { return p.name + '\n' + p.percent + '%'; }
+                    },
+                    labelLine: {length: 8, length2: 8, lineStyle: {color: '#d7dde9'}},
+                    emphasis: {scale: true, scaleSize: 6, label: {fontWeight: 700, color: '#1b2333'}}
+                }]
+            });
+        }
+
+        // 5. 每一行资金占比（横向柱形图，每行一个服务分类，标签带金额与百分比）
+        var rowsBox = document.getElementById('chartFundRows');
+        if (fundRows.length === 0) {
+            rowsBox.innerHTML = '<div class="empty" style="padding:60px 0">暂无订单金额数据</div>';
+        } else {
+            var rowsChart = echarts.init(rowsBox);
+            var rowNames = fundRows.map(function (d) { return d.name; });
+            var rowValues = fundRows.map(function (d) { return Number(d.value); });
+            var rowPercents = fundRows.map(function (d) { return d.percent; });
+            var rowCounts = fundRows.map(function (d) { return d.count; });
+            rowsChart.setOption({
+                grid: {left: 74, right: 118, top: 14, bottom: 18},
+                tooltip: {
+                    trigger: 'axis', axisPointer: {type: 'shadow'},
+                    formatter: function (ps) {
+                        var i = ps[0].dataIndex;
+                        return rowNames[i] + '<br/>金额 ' + money(rowValues[i]) +
+                            '<br/>占比 ' + rowPercents[i] + '%' +
+                            '<br/>订单 ' + rowCounts[i] + ' 单';
+                    }
+                },
+                xAxis: {type: 'value', show: false, max: function (v) { return v.max * 1.5; }},
+                yAxis: {
+                    type: 'category', data: rowNames, inverse: true,
+                    axisLine: {show: false}, axisTick: {show: false},
+                    axisLabel: {color: '#4b5563', fontSize: 12}
+                },
+                series: [{
+                    type: 'bar', data: rowValues, barWidth: 20,
+                    itemStyle: {
+                        borderRadius: [0, 10, 10, 0],
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            {offset: 0, color: '#9ec0ff'}, {offset: 1, color: '#2b6cf6'}
+                        ])
+                    },
+                    showBackground: true,
+                    backgroundStyle: {color: '#f2f5fb', borderRadius: [0, 10, 10, 0]},
+                    label: {
+                        show: true, position: 'right', distance: 8, fontSize: 11, color: '#2b6cf6',
+                        formatter: function (p) {
+                            return money(p.value) + ' · ' + rowPercents[p.dataIndex] + '%';
+                        }
+                    }
+                }]
+            });
+        }
+
+        window.addEventListener('resize', function () {
+            days.resize(); status.resize(); category.resize();
+            if (typeof fund !== 'undefined' && fund) { fund.resize(); }
+            if (typeof rowsChart !== 'undefined' && rowsChart) { rowsChart.resize(); }
+        });
+    });
+</script>
+</body>
+</html>

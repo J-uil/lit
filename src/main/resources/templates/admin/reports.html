@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('举报处理')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('reports')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('举报处理', '纠纷介入与结果回填')}"></div>
+
+    <div class="content">
+        <div class="status-tabs">
+            <a th:href="@{/admin/reports}" th:classappend="${status == null} ? 'on'">全部</a>
+            <a th:each="s : ${statusList}" th:href="@{/admin/reports(status=${s.name()})}"
+               th:classappend="${status != null and status.name() == s.name()} ? 'on'" th:text="${s.label}">待处理</a>
+        </div>
+
+        <div class="admin-card">
+            <div class="head"><h3>举报列表</h3></div>
+            <div class="body flush">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr><th>举报人</th><th>被举报人</th><th>订单</th><th>原因 / 说明</th><th>状态</th><th>时间</th><th>处理</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="r : ${page.content}">
+                            <td th:text="${r.reporterName}">举报人</td>
+                            <td th:text="${r.targetName}">被举报人</td>
+                            <td>
+                                <a th:if="${r.order != null}" th:href="@{/admin/orders/{id}(id=${r.order.id})}"
+                                   th:text="${r.order.title}">订单</a>
+                            </td>
+                            <td>
+                                <b th:text="${r.reason}">原因</b>
+                                <div style="color:#98a2b3;font-size:12px" th:text="${r.detail != null ? r.detail : ''}">说明</div>
+                            </td>
+                            <td><span class="chip" th:classappend="'chip-' + ${r.status.color}" th:text="${r.status.label}">待处理</span></td>
+                            <td style="color:#98a2b3;font-size:12px" th:text="${r.createdText}">时间</td>
+                            <td>
+                                <form class="inline-form" th:if="${r.status.name() == 'PENDING'}"
+                                      th:action="@{/admin/reports/{id}/handle(id=${r.id})}" method="post">
+                                    <select name="status">
+                                        <option value="HANDLED">已处理</option>
+                                        <option value="REJECTED">驳回</option>
+                                    </select>
+                                    <input type="text" name="remark" placeholder="处理说明">
+                                    <button class="btn btn-primary btn-sm" type="submit">提交</button>
+                                </form>
+                                <div th:if="${r.status.name() != 'PENDING'}" style="color:#98a2b3;font-size:12px"
+                                     th:text="${r.handleRemark != null ? r.handleRemark : '已处理'}">已处理</div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" th:if="${page.content.isEmpty()}">暂无举报</div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/admin/reports(page=${page.number - 1}, status=${status == null ? '' : status.name()})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/admin/reports(page=${i}, status=${status == null ? '' : status.name()})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/admin/reports(page=${page.number + 1}, status=${status == null ? '' : status.name()})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

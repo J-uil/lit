@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('违约记录')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('violations')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('违约记录', '逃单与中途取消都会留痕')}"></div>
+
+    <div class="content">
+        <div class="alert alert-info">
+            规则：接单后放弃（逃单）扣 10 分，发布者接单后取消扣 5 分；信用分低于 60 分自动限制接单。
+        </div>
+
+        <div class="admin-card">
+            <div class="head"><h3>全部违约记录</h3><span style="color:#98a2b3;font-size:12px"
+                    th:text="'共 ' + ${page.totalElements} + ' 条'">共 0 条</span></div>
+            <div class="body flush">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr><th>用户</th><th>类型</th><th>关联订单</th><th>说明</th><th>扣分</th><th>记录人</th><th>时间</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="v : ${page.content}">
+                            <td>
+                                <div class="mini-user">
+                                    <span class="avatar" th:text="${v.user.avatarText}">A</span>
+                                    <span><strong th:text="${v.user.displayName}">同学</strong>
+                                    <small th:text="'当前信用 ' + ${v.user.creditScore}">信用</small></span>
+                                </div>
+                            </td>
+                            <td><span class="chip chip-red" th:text="${v.type.label}">逃单</span></td>
+                            <td>
+                                <a th:if="${v.order != null}" th:href="@{/admin/orders/{id}(id=${v.order.id})}"
+                                   th:text="${v.order.title}">订单</a>
+                                <span th:if="${v.order == null}" style="color:#98a2b3">—</span>
+                            </td>
+                            <td th:text="${v.reason}">说明</td>
+                            <td style="color:#e5484d;font-weight:700" th:text="${v.deltaText}">-10</td>
+                            <td style="color:#98a2b3;font-size:12px" th:text="${v.operator}">系统</td>
+                            <td style="color:#98a2b3;font-size:12px" th:text="${v.createdText}">时间</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" th:if="${page.content.isEmpty()}">暂无违约记录</div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/admin/violations(page=${page.number - 1})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/admin/violations(page=${i})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/admin/violations(page=${page.number + 1})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

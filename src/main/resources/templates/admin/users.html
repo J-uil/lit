@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('用户管理')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('users')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('用户管理', '账号 / 信用 / 封禁')}"></div>
+
+    <div class="content">
+        <div class="admin-card">
+            <div class="head">
+                <h3>学生与管理员账号</h3>
+                <form class="inline-form" th:action="@{/admin/users}" method="get">
+                    <input type="text" name="kw" th:value="${kw}" placeholder="账号 / 昵称 / 手机号">
+                    <select name="status">
+                        <option value="" th:selected="${status == null}">全部状态</option>
+                        <option th:each="s : ${statusList}" th:value="${s.name()}" th:text="${s.label}"
+                                th:selected="${status != null and status.name() == s.name()}">正常</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" type="submit">查询</button>
+                </form>
+            </div>
+            <div class="body flush">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>用户</th>
+                            <th>角色</th>
+                            <th>实名认证</th>
+                            <th>信用分</th>
+                            <th>状态</th>
+                            <th>注册时间</th>
+                            <th>调整信用 / 封禁</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="u : ${page.content}">
+                            <td>
+                                <div class="mini-user">
+                                    <span class="avatar" th:text="${u.avatarText}">A</span>
+                                    <span>
+                                        <strong th:text="${u.displayName}">同学</strong>
+                                        <small th:text="'@' + ${u.username} + (${u.phone != null ? ' · ' + u.phone : ''})">账号</small>
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="chip" th:classappend="${u.role.name() == 'ADMIN'} ? 'chip-purple' : 'chip-blue'"
+                                      th:text="${u.role.label}">学生</span>
+                            </td>
+                            <td>
+                                <span class="chip" th:classappend="${u.verified} ? 'chip-green' : 'chip-gray'"
+                                      th:text="${u.verified ? '已认证' : '未认证'}">未认证</span>
+                            </td>
+                            <td>
+                                <b th:text="${u.creditScore}" style="color:#2b6cf6">100</b>
+                                <div style="color:#98a2b3;font-size:11px" th:text="${u.creditLevel}">信用优秀</div>
+                            </td>
+                            <td>
+                                <span class="chip" th:classappend="${u.status.name() == 'BANNED'} ? 'chip-red' : 'chip-green'"
+                                      th:text="${u.status.label}">正常</span>
+                            </td>
+                            <td style="color:#98a2b3;font-size:12px" th:text="${u.createdText}">时间</td>
+                            <td>
+                                <form class="inline-form" th:action="@{/admin/users/{id}/credit(id=${u.id})}" method="post">
+                                    <input type="number" name="delta" value="-5" min="-100" max="100" title="负数扣分，正数加分">
+                                    <input type="text" name="reason" placeholder="原因">
+                                    <button class="btn btn-ghost btn-sm" type="submit">调整</button>
+                                </form>
+                                <form class="inline-form" th:action="@{/admin/users/{id}/ban(id=${u.id})}" method="post" style="margin-left:6px">
+                                    <button class="btn btn-sm"
+                                            th:classappend="${u.status.name() == 'BANNED'} ? 'btn-success' : 'btn-danger'"
+                                            th:text="${u.status.name() == 'BANNED' ? '解封' : '封禁'}">封禁</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" th:if="${page.content.isEmpty()}">没有匹配的用户</div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/admin/users(page=${page.number - 1}, kw=${kw}, status=${status == null ? '' : status.name()})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/admin/users(page=${i}, kw=${kw}, status=${status == null ? '' : status.name()})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/admin/users(page=${page.number + 1}, kw=${kw}, status=${status == null ? '' : status.name()})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

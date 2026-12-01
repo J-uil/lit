@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('浏览记录')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('browse')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('浏览记录', '全站浏览明细与热门需求')}"></div>
+
+    <div class="content">
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="kpi"><span class="bar blue"></span><span>累计浏览次数</span>
+                <strong th:text="${totalViews}">0</strong><small>含重复查看</small></div>
+            <div class="kpi"><span class="bar green"></span><span>浏览记录条数</span>
+                <strong th:text="${page.totalElements}">0</strong><small>用户 × 订单 去重</small></div>
+            <div class="kpi"><span class="bar orange"></span><span>热门订单</span>
+                <strong th:text="${#lists.size(hotOrders)}">0</strong><small>按浏览量排行</small></div>
+        </div>
+
+        <div class="panel-grid">
+            <div class="admin-card">
+                <div class="head"><h3>浏览明细</h3><span style="color:#98a2b3;font-size:12px">最近浏览在前</span></div>
+                <div class="body flush">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th>用户</th><th>浏览的订单</th><th>类型</th><th>次数</th><th>最近浏览</th></tr></thead>
+                            <tbody>
+                            <tr th:each="h : ${page.content}">
+                                <td>
+                                    <div class="mini-user">
+                                        <span class="avatar" th:text="${h.user.avatarText}">A</span>
+                                        <span><strong th:text="${h.user.displayName}">同学</strong>
+                                        <small th:text="'@' + ${h.user.username}">账号</small></span>
+                                    </div>
+                                </td>
+                                <td><a th:href="@{/admin/orders/{id}(id=${h.order.id})}" th:text="${h.order.title}">订单</a></td>
+                                <td><span class="cat-chip" th:text="${h.order.category.name}">代拿</span></td>
+                                <td th:text="${h.viewTimes} + ' 次'">1 次</td>
+                                <td style="color:#98a2b3;font-size:12px" th:text="${h.viewedText}">时间</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty" th:if="${page.content.isEmpty()}">暂无浏览记录</div>
+                </div>
+            </div>
+
+            <div class="admin-card">
+                <div class="head"><h3>热门订单排行</h3></div>
+                <div class="body">
+                    <div class="hot-list">
+                        <div class="hot-item" th:each="h, i : ${hotOrders}">
+                            <span class="rank" th:text="${i.count}">1</span>
+                            <a class="txt" th:href="@{/admin/orders/{id}(id=${h[0].id})}" th:text="${h[0].title}">订单</a>
+                            <span class="num" th:text="${h[1]} + ' 次'">0</span>
+                        </div>
+                        <div class="empty" style="padding:14px" th:if="${hotOrders.isEmpty()}">暂无数据</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/admin/browse(page=${page.number - 1})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/admin/browse(page=${i})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/admin/browse(page=${page.number + 1})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

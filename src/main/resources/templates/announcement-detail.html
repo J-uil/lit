@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('公告详情')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('notice')}"></header>
+
+<main class="container">
+    <div style="margin:18px 0 12px;color:#8a94a6;font-size:12.5px">
+        <a th:href="@{/announcements}" style="color:#8a94a6">系统公告</a> / 正文
+    </div>
+
+    <div class="card" style="padding:30px 34px;max-width:820px;margin:0 auto">
+        <h1 style="margin:0 0 10px;font-size:26px;line-height:1.45" th:text="${a.title}">公告标题</h1>
+        <div style="color:#98a2b3;font-size:12.5px;padding-bottom:16px;border-bottom:1px solid #eef2f8">
+            <span th:text="'发布人：' + ${a.publisher}">发布人</span> ·
+            <span th:text="${a.createdText}">时间</span> ·
+            <span th:text="'阅读 ' + ${a.views}">阅读</span>
+        </div>
+        <div style="margin-top:18px;white-space:pre-wrap;line-height:2;color:#374151" th:text="${a.content}">内容</div>
+    </div>
+
+    <div style="text-align:center;margin-top:18px">
+        <a class="btn btn-ghost" th:href="@{/announcements}">返回公告列表</a>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

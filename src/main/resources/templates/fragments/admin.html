@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 校园接单管理后台'">管理后台</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <!-- 后台同样复用全站动效（卡片入场、KPI 数字滚动、按钮涟漪） -->
+    <script th:src="@{/js/ui.js}" defer></script>
+</head>
+<body class="admin-body">
+
+<!-- ============ 侧边栏 ============ -->
+<aside class="sidebar" th:fragment="side(active)">
+    <div class="side-brand">
+        <span class="mark">校</span>
+        <span>校园接单<small>管理后台</small></span>
+    </div>
+
+    <div class="side-group">概览</div>
+    <a class="side-link" th:classappend="${active == 'dashboard'} ? 'active'" th:href="@{/admin/dashboard}">
+        <span class="dot">📊</span> 数据看板
+    </a>
+
+    <div class="side-group">用户与认证</div>
+    <a class="side-link" th:classappend="${active == 'users'} ? 'active'" th:href="@{/admin/users}">
+        <span class="dot">👥</span> 用户管理
+    </a>
+    <a class="side-link" th:classappend="${active == 'auths'} ? 'active'" th:href="@{/admin/auths}">
+        <span class="dot">🪪</span> 实名认证审核
+    </a>
+
+    <div class="side-group">订单与风控</div>
+    <a class="side-link" th:classappend="${active == 'orders'} ? 'active'" th:href="@{/admin/orders}">
+        <span class="dot">📋</span> 订单监管
+    </a>
+    <a class="side-link" th:classappend="${active == 'violations'} ? 'active'" th:href="@{/admin/violations}">
+        <span class="dot">⚠️</span> 违约记录
+    </a>
+    <a class="side-link" th:classappend="${active == 'reports'} ? 'active'" th:href="@{/admin/reports}">
+        <span class="dot">🚨</span> 举报处理
+    </a>
+
+    <div class="side-group">内容与数据</div>
+    <a class="side-link" th:classappend="${active == 'browse'} ? 'active'" th:href="@{/admin/browse}">
+        <span class="dot">👁</span> 浏览记录
+    </a>
+    <a class="side-link" th:classappend="${active == 'notices'} ? 'active'" th:href="@{/admin/announcements}">
+        <span class="dot">📢</span> 系统公告
+    </a>
+
+    <div class="side-foot">
+        Spring Boot 4.1.1 · Java 21<br>
+        MySQL 8 · Thymeleaf
+    </div>
+</aside>
+
+<!-- ============ 顶栏 ============ -->
+<div class="topbar" th:fragment="top(title, sub)">
+    <div class="crumb"><b th:text="${title}">标题</b><span th:text="${sub}">副标题</span></div>
+    <div class="spacer"></div>
+    <a class="btn btn-ghost btn-sm" th:href="@{/}">返回前台</a>
+    <span class="who">
+        <span class="avatar" th:text="${currentUser.avatarText}">A</span>
+        <span th:text="${currentUser.displayName}">管理员</span>
+    </span>
+    <form th:action="@{/logout}" method="post" style="margin:0">
+        <button class="btn btn-ghost btn-sm" type="submit">退出</button>
+    </form>
+</div>
+
+</body>
+</html>

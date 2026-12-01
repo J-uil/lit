@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('出错了')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('')}"></header>
+<main class="container">
+    <div class="card" style="text-align:center;padding:70px 30px;margin-top:40px">
+        <div style="font-size:52px">🧭</div>
+        <h1 style="margin:12px 0 6px;font-size:26px">页面走丢了</h1>
+        <p style="color:#8a94a6" th:text="${msg != null ? msg : '你访问的页面不存在或已被删除'}">页面不存在</p>
+        <div style="margin-top:20px">
+            <a class="btn btn-primary" th:href="@{/}">回到首页</a>
+            <a class="btn btn-ghost" th:href="@{/orders}">去订单大厅</a>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

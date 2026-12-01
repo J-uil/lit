@@ -1,0 +1,54 @@
+# ===================== 服务端口 =====================
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 120m          # 登录会话 2 小时过期
+      # 只用 Cookie 跟踪会话：避免重定向地址里出现 ;jsessionid，
+      # Spring 7 的 PathPattern 解析不会剔除分号参数，会导致首页 404/异常
+      tracking-modes: cookie
+
+spring:
+  application:
+    name: campus-order-platform
+
+  # ===================== MySQL 8 数据源 =====================
+  # 数据库名：campus_order_platform（首次启动前请先执行 sql/init.sql 建库）
+  datasource:
+    url: jdbc:mysql://localhost:3306/campus_order_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  # ===================== JPA / Hibernate =====================
+  jpa:
+    hibernate:
+      # update：根据实体类自动建表 / 补字段，第一次启动即可用
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  # ===================== Thymeleaf =====================
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    mode: HTML
+    prefix: classpath:/templates/
+    suffix: .html
+
+  # 文件上传大小限制（实名认证学生证照片）
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+# ===================== 业务自定义配置 =====================
+campus:
+  # 上传文件的本地保存目录（相对于项目运行目录）
+  upload-dir: uploads
+  # 订单超过截止时间未完成的提醒阈值（小时）
+  order-timeout-hours: 0
