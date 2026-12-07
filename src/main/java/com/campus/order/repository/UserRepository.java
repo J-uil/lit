@@ -1,5 +1,6 @@
 package com.campus.order.repository;
 
+import com.campus.order.common.Role;
 import com.campus.order.common.UserStatus;
 import com.campus.order.entity.User;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllByOrderByIdAsc();
 
     boolean existsByUsername(String username);
+
+    /** 信誉分排行榜：普通用户（不含管理员）按信用分由高到低，同分按注册先后 */
+    @Query("""
+            select u from User u
+            where u.role <> :adminRole
+            order by u.creditScore desc, u.id asc
+            """)
+    List<User> findRanking(@Param("adminRole") Role adminRole);
 
     long countByVerifiedTrue();
 

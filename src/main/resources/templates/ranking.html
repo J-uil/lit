@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('信誉分排行')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('ranking')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container ranking-page">
+    <div class="page-head">
+        <div>
+            <h1>🏆 信誉分排行榜</h1>
+            <p>发布者与接单者均可查看，全体同学的信用记录透明公开；信誉分越高，越值得信赖</p>
+        </div>
+        <span class="chip chip-green" th:text="'共 ' + ${ranking.size()} + ' 位同学'">共 0 位同学</span>
+    </div>
+
+    <div class="rank-list" th:if="${!ranking.isEmpty()}">
+        <div class="rank-row"
+             th:each="u, st : ${ranking}"
+             th:classappend="${me != null and me.id == u.id} ? 'is-me'">
+            <span class="rank-no" th:classappend="${st.index == 0} ? 'top-1' : (${st.index == 1} ? 'top-2' : (${st.index == 2} ? 'top-3' : ''))">
+                <span th:text="${st.index + 1}">1</span>
+            </span>
+
+            <a class="rank-ava" th:href="@{/u/{id}(id=${u.id})}">
+                <span class="avatar">
+                    <img th:if="${u.avatar != null and !u.avatar.isEmpty()}" th:src="${u.avatar}" alt="头像">
+                    <span th:unless="${u.avatar != null and !u.avatar.isEmpty()}" th:text="${u.avatarText}">A</span>
+                </span>
+            </a>
+
+            <div class="rank-info">
+                <div class="rank-name-line">
+                    <a class="rank-name" th:href="@{/u/{id}(id=${u.id})}" th:text="${u.displayName}">同学</a>
+                    <span class="chip" th:classappend="${u.identityColor}" th:text="${u.identityLabel}">发布者</span>
+                    <span th:if="${u.verified}" class="chip chip-green">已实名</span>
+                    <span th:if="${me != null and me.id == u.id}" class="chip chip-purple">我</span>
+                </div>
+                <div class="rank-meta">
+                    <span th:text="${u.college != null and !u.college.isEmpty()} ? ${u.college} : '未填学院'">学院</span>
+                    <span class="dot">·</span>
+                    <span th:text="${u.genderLabel}">性别</span>
+                </div>
+            </div>
+
+            <div class="rank-score">
+                <div class="rank-score-top">
+                    <strong class="score-num" th:text="${u.creditScore}">100</strong>
+                    <span class="chip"
+                          th:classappend="${u.creditScore >= 90} ? 'chip-green' : (${u.creditScore >= 75} ? 'chip-blue' : (${u.creditScore >= 60} ? 'chip-orange' : 'chip-red'))"
+                          th:text="${u.creditLevel}">信用优秀</span>
+                </div>
+                <div class="score-bar">
+                    <i th:style="'width:' + ${u.creditScore} + '%'"
+                       th:classappend="${u.creditScore >= 90} ? 'bar-green' : (${u.creditScore >= 75} ? 'bar-blue' : (${u.creditScore >= 60} ? 'bar-orange' : 'bar-red'))"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card empty" th:if="${ranking.isEmpty()}">
+        <p>暂无同学参与排行</p>
+    </div>
+</main>
+</body>
+</html>

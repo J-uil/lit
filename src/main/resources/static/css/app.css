@@ -3737,3 +3737,136 @@ textarea:not(:focus):hover {
     padding: 0;
 }
 .moment-audio-bar .ma-btn:hover { background: #1e56d6; }
+
+/* ---------------- 信誉分排行榜 ---------------- */
+.ranking-page { padding-bottom: 40px; }
+
+.rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 18px;
+}
+
+.rank-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, .96);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+
+.rank-row:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+}
+
+.rank-row.is-me {
+    border-color: var(--purple);
+    background: var(--purple-soft);
+}
+
+.rank-no {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--gray-soft);
+    color: var(--text-2);
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.rank-no.top-1 { background: #fef3c7; color: #d97706; }
+.rank-no.top-2 { background: #f1f5f9; color: #64748b; }
+.rank-no.top-3 { background: #fdeee0; color: #b45309; }
+
+.rank-ava .avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+}
+
+.rank-info { flex: 1; min-width: 0; }
+
+.rank-name-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rank-name {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text);
+}
+
+.rank-name:hover { color: var(--brand); }
+
+.rank-meta {
+    margin-top: 3px;
+    color: var(--text-3);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.rank-meta .dot { color: var(--line); }
+
+.rank-score {
+    flex: 0 0 190px;
+    text-align: right;
+}
+
+.rank-score-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.score-num {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+}
+
+.score-bar {
+    margin-top: 6px;
+    height: 8px;
+    background: var(--gray-soft);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.score-bar i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+}
+
+.bar-green { background: var(--green); }
+.bar-blue { background: var(--brand); }
+.bar-orange { background: var(--orange); }
+.bar-red { background: var(--red); }
+
+.rank-page-empty {
+    text-align: center;
+    color: var(--text-3);
+    padding: 40px 0;
+}
+
+@media (max-width: 640px) {
+    .rank-row { flex-wrap: wrap; gap: 10px; }
+    .rank-score { flex: 1 1 100%; text-align: left; }
+    .rank-score-top { justify-content: flex-start; }
+}

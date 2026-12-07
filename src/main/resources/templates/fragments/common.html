@@ -30,6 +30,7 @@
             <a th:if="${currentUser != null}" th:href="@{/my/support}" th:classappend="${active == 'support'} ? 'on'">在线客服</a>
             <a th:href="@{/my/history}" th:classappend="${active == 'history'} ? 'on'">浏览记录</a>
             <a th:href="@{/announcements}" th:classappend="${active == 'notice'} ? 'on'">公告</a>
+            <a th:if="${currentUser != null}" th:href="@{/ranking}" th:classappend="${active == 'ranking'} ? 'on'">🏆 信誉榜</a>
             <a th:if="${currentUser != null}" th:href="@{/lobby}" th:classappend="${active == 'lobby'} ? 'on'">💬 聊天室</a>
             <a th:if="${currentUser != null}" th:href="@{/chat}" th:classappend="${active == 'chat'} ? 'on'">👥 私聊</a>
             <a th:if="${currentUser != null}" th:href="@{/moments}" th:classappend="${active == 'moments'} ? 'on'">📷 随手拍</a>

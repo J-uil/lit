@@ -52,6 +52,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/chat/**",
                         "/friends/**",
                         "/u/**",
+                        "/ranking",
                         "/chat/unread"
                 );
     }
