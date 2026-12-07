@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('随手拍')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('moments')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>📷 随手拍</h1>
+            <p>发布者、接单者都能发：拍张校园里的照片，配句话，等同学来点赞和评论</p>
+        </div>
+        <span class="chip chip-green" th:text="'已发布 ' + ${page.totalElements} + ' 条'">已发布 0 条</span>
+    </div>
+
+    <!-- 随手拍背景音乐：单曲循环播放，播完自动重播 -->
+    <div id="momentAudioBar" class="moment-audio-bar" title="随手拍背景音乐">
+        <span class="ma-icon">🎵</span>
+        <span class="ma-name" id="maName">随手拍背景音</span>
+        <button type="button" id="maToggle" class="ma-btn" title="播放 / 暂停">▶</button>
+    </div>
+
+    <div class="moment-wrap">
+        <!-- 发布 -->
+        <section class="card moment-compose">
+            <form th:action="@{/moments}" method="post" enctype="multipart/form-data" id="momentForm">
+                <div class="compose-top">
+                    <img class="compose-ava" th:if="${me.avatar != null and !me.avatar.isEmpty()}" th:src="${me.avatar}" alt="">
+                    <span class="compose-ava compose-ava-text" th:if="${me.avatar == null or me.avatar.isEmpty()}"
+                          th:text="${me.avatarText}">我</span>
+                    <div style="flex:1">
+                        <textarea id="momentText" name="content" maxlength="500" rows="3"
+                                  placeholder="今天在校园里拍到了什么？说两句吧（最多 500 字）"></textarea>
+                        <div id="preview" class="moment-preview"></div>
+                        <div class="compose-actions">
+                            <label class="pick-photo">
+                                🖼 选择照片
+                                <input type="file" id="momentImages" name="images" accept="image/*" multiple hidden>
+                            </label>
+                            <span class="hint" id="pickTip">最多 9 张，单张 5MB 以内，支持 jpg / png / gif / webp</span>
+                            <button class="btn btn-primary btn-sm" type="submit" style="margin-left:auto">发布</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- 信息流 -->
+        <section class="moment-feed">
+            <article class="card moment-card" th:each="c : ${cards}" th:id="'m' + ${c.moment.id}">
+                <div class="moment-head">
+                    <img class="moment-ava" th:if="${c.moment.author.avatar != null and !c.moment.author.avatar.isEmpty()}"
+                         th:src="${c.moment.author.avatar}" alt="">
+                    <span class="moment-ava moment-ava-text"
+                          th:if="${c.moment.author.avatar == null or c.moment.author.avatar.isEmpty()}"
+                          th:text="${c.moment.author.avatarText}">A</span>
+                    <div class="moment-who">
+                        <div>
+                            <b th:text="${c.moment.author.nickname}">昵称</b>
+                            <span class="chip" th:classappend="${c.moment.author.identityColor}"
+                                  th:text="${c.moment.author.identityLabel}">发布者</span>
+                            <span th:text="${c.moment.author.genderSymbol}">♂</span>
+                        </div>
+                        <small th:text="${c.moment.timeText}">2026-12-04 15:00</small>
+                    </div>
+                    <form th:if="${c.canDelete}" th:action="@{/moments/{id}/delete(id=${c.moment.id})}" method="post"
+                          style="margin:0" onsubmit="return confirm('确定删除这条随手拍？')">
+                        <button class="btn btn-ghost btn-sm" type="submit">删除</button>
+                    </form>
+                </div>
+
+                <p class="moment-text" th:if="${c.moment.content != null and !c.moment.content.isEmpty()}"
+                   th:text="${c.moment.content}">配文</p>
+
+                <div class="moment-imgs" th:classappend="${c.images.size() == 1} ? 'single' : ''" th:if="${!c.images.isEmpty()}">
+                    <a th:each="img : ${c.images}" th:href="${img}" target="_blank">
+                        <img th:src="${img}" alt="随手拍照片">
+                    </a>
+                </div>
+
+                <div class="moment-foot">
+                    <form th:action="@{/moments/{id}/like(id=${c.moment.id})}" method="post" style="margin:0">
+                        <button type="submit" class="like-btn" th:classappend="${c.liked} ? 'on' : ''">
+                            <span th:text="${c.liked} ? '❤' : '♡'">♡</span>
+                            <span th:text="${c.likeCount > 0} ? ${c.likeCount} + ' 人赞' : '点赞'">点赞</span>
+                        </button>
+                    </form>
+                    <span class="comment-count" th:text="'💬 ' + ${c.commentCount} + ' 条评论'">💬 0 条评论</span>
+                </div>
+
+                <div class="moment-comments" th:if="${!c.comments.isEmpty()}">
+                    <div class="comment-item" th:each="cm : ${c.comments}">
+                        <b th:text="${cm.author.nickname}">同学</b>
+                        <span class="chip" th:classappend="${cm.author.identityColor}"
+                              th:text="${cm.author.identityLabel}">接单者</span>
+                        <span class="comment-body" th:text="${cm.content}">评论内容</span>
+                        <small th:text="${cm.timeText}">12-04 15:00</small>
+                    </div>
+                </div>
+
+                <form class="comment-form" th:action="@{/moments/{id}/comment(id=${c.moment.id})}" method="post">
+                    <input type="text" name="content" maxlength="300" placeholder="说点什么…（Enter 发送）" required>
+                    <button class="btn btn-ghost btn-sm" type="submit">评论</button>
+                </form>
+            </article>
+
+            <div class="card empty" th:if="${cards.isEmpty()}">
+                还没有人发随手拍，来做第一个吧
+            </div>
+        </section>
+
+        <!-- 分页 -->
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/moments(page=${page.number - 1})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/moments(page=${i})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/moments(page=${page.number + 1})}">下一页</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script>
+    (function () {
+        var input = document.getElementById('momentImages');
+        var preview = document.getElementById('preview');
+        var tip = document.getElementById('pickTip');
+        if (!input || !preview) { return; }
+        var picked = [];
+
+        function render() {
+            preview.innerHTML = '';
+            picked.forEach(function (file, idx) {
+                var box = document.createElement('div');
+                box.className = 'preview-item';
+                var img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                box.appendChild(img);
+                var x = document.createElement('button');
+                x.type = 'button';
+                x.textContent = '×';
+                x.className = 'preview-del';
+                x.onclick = function () {
+                    picked.splice(idx, 1);
+                    sync();
+                };
+                box.appendChild(x);
+                preview.appendChild(box);
+            });
+        }
+
+        function sync() {
+            var dt = new DataTransfer();
+            picked.forEach(function (f) { dt.items.add(f); });
+            input.files = dt.files;
+            render();
+            tip.textContent = picked.length
+                ? ('已选 ' + picked.length + ' 张，还能加 ' + (9 - picked.length) + ' 张')
+                : '最多 9 张，单张 5MB 以内，支持 jpg / png / gif / webp';
+        }
+
+        input.addEventListener('change', function () {
+            Array.prototype.slice.call(input.files).forEach(function (f) {
+                if (picked.length >= 9) { return; }
+                if (f.size > 5 * 1024 * 1024) {
+                    alert(f.name + ' 超过 5MB，已跳过');
+                    return;
+                }
+                picked.push(f);
+            });
+            sync();
+        });
+
+        // 评论框回车直接提交
+        document.querySelectorAll('.comment-form').forEach(function (form) {
+            var field = form.querySelector('input[name="content"]');
+            field.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    form.submit();
+                }
+            });
+        });
+    })();
+</script>
+
+<!-- 随手拍背景音乐：单曲循环播放，播完自动重播 -->
+<script>
+    (function () {
+        var track = {src: '/audio/audio-bg.mp3', name: '随手拍背景音'};
+        var bar = document.getElementById('momentAudioBar');
+        var nameEl = document.getElementById('maName');
+        var toggle = document.getElementById('maToggle');
+        if (!bar || !toggle) { return; }
+
+        var audio = new Audio();
+        audio.preload = 'auto';
+        audio.volume = 0.85;
+        audio.loop = true; // 播完一遍自动循环重播
+        var started = false;
+
+        function render() {
+            nameEl.textContent = track.name;
+            toggle.textContent = audio.paused ? '▶' : '⏸';
+        }
+
+        function playTrack() {
+            audio.src = track.src;
+            var p = audio.play();
+            if (p && p.catch) {
+                p.catch(function () {
+                    // 浏览器拦截了带声自动播放：等用户第一次点击 / 按键后再播
+                    render();
+                });
+            }
+            started = true;
+            render();
+        }
+
+        // 兜底：若个别浏览器未生效 loop，播完后从头重播
+        audio.addEventListener('ended', function () {
+            audio.currentTime = 0;
+            audio.play().catch(function () {});
+        });
+        audio.addEventListener('play', render);
+        audio.addEventListener('pause', render);
+
+        toggle.addEventListener('click', function () {
+            if (audio.paused) {
+                if (!started) { playTrack(); } else { audio.play().catch(function () {}); }
+            } else {
+                audio.pause();
+            }
+        });
+
+        // 首次交互解锁自动播放（浏览器自动播放策略要求一次用户手势）
+        function unlock() {
+            if (!audio.paused) { return; }
+            if (!started) { playTrack(); } else { audio.play().catch(function () {}); }
+        }
+        document.addEventListener('pointerdown', unlock);
+        document.addEventListener('keydown', unlock);
+
+        // 页面打开即尝试播放
+        playTrack();
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('敏感词预警')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('chat-alerts')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('敏感词预警', '命中敏感词的聊天消息，人工确认后可标记已处理')}"></div>
+
+    <div class="content">
+        <div class="card" style="margin-bottom:14px">
+            <div class="card-body tight" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:12.5px">
+                <span class="chip chip-red" th:text="'待处理 ' + ${pendingRisk} + ' 条'">待处理 0 条</span>
+                <a class="btn btn-ghost btn-sm" th:href="@{/admin/chat}">返回订单沟通</a>
+                <a class="btn btn-ghost btn-sm" th:href="@{/admin/chat/search(onlyRisk='1')}">查看全部预警记录</a>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div class="head"><h3>待处理预警</h3></div>
+            <div class="body flush">
+                <div th:each="m : ${page.content}" class="auth-row" style="margin:10px 14px">
+                    <div>
+                        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+                            <span class="chip chip-red">敏感词：<b th:text="${m.hitWords}">词</b></span>
+                            <span class="chip" th:classappend="${m.senderRoleColor}"
+                                  th:text="${m.senderRoleLabel}">买家</span>
+                            <b th:text="${m.senderName}">同学</b>
+                            <span style="color:#98a2b3;font-size:12px" th:text="${m.fullTimeText}">时间</span>
+                        </div>
+                        <div th:text="${m.content}" style="font-size:13px;line-height:1.7">消息内容</div>
+                        <div style="margin-top:10px">
+                            <a class="btn btn-ghost btn-sm" th:href="@{/admin/chat(orderId=${m.order.id})}"
+                               th:text="'查看订单：' + ${m.order.title}">查看订单</a>
+                        </div>
+                    </div>
+                    <div>
+                        <form th:action="@{/admin/chat/{id}/risk-handle(id=${m.id})}" method="post"
+                              style="display:flex;gap:6px;flex-wrap:wrap">
+                            <input type="text" name="remark" placeholder="处理备注（选填）" style="width:150px">
+                            <button class="btn btn-success btn-sm" type="submit">标记已处理</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="empty" th:if="${page.content.isEmpty()}">
+                    🎉 暂无待处理预警，聊天内容很干净
+                </div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/admin/chat/alerts(page=${page.number - 1})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}" th:href="@{/admin/chat/alerts(page=${i})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}" th:href="@{/admin/chat/alerts(page=${page.number + 1})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

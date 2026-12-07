@@ -56,10 +56,25 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- H2 内置数据库：离线演示模式（application-h2.yml）使用，文件型库，无需安装 MySQL -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.3.232</version>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- 仅取 BCrypt 密码加密能力，不引入整套 Spring Security 过滤器链 -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- 百度人脸接口返回 JSON，用 Jackson 2 解析（与 Spring Boot 4 自带的 Jackson 3 互不干扰） -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.17.2</version>
         </dependency>
 
         <!-- Lombok：用注解自动生成 getter/setter，减少样板代码 -->

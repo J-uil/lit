@@ -31,6 +31,22 @@ public interface OrderRepository extends JpaRepository<ServiceOrder, Long> {
 
     List<ServiceOrder> findByPublisher_IdOrderByCreatedAtDesc(Long publisherId);
 
+    List<ServiceOrder> findByAccepter_IdOrderByCreatedAtDesc(Long accepterId);
+
+    /** 导出用：按条件取全量列表（不分页），参数语义与 search 一致 */
+    @Query("""
+            select o from ServiceOrder o
+            where (:kw is null or o.title like concat('%', :kw, '%') or o.description like concat('%', :kw, '%'))
+              and (:categoryId is null or o.category.id = :categoryId)
+              and (:status is null or o.status = :status)
+            order by o.createdAt desc
+            """)
+    List<ServiceOrder> searchAll(@Param("kw") String kw,
+                                 @Param("categoryId") Long categoryId,
+                                 @Param("status") OrderStatus status);
+
+    List<ServiceOrder> findAllByOrderByCreatedAtDesc();
+
     Page<ServiceOrder> findByPublisher_IdOrderByCreatedAtDesc(Long publisherId, Pageable pageable);
 
     Page<ServiceOrder> findByAccepter_IdOrderByCreatedAtDesc(Long accepterId, Pageable pageable);

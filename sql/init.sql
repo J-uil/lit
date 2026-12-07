@@ -18,9 +18,17 @@ CREATE TABLE IF NOT EXISTS t_user (
     password      VARCHAR(100) NOT NULL COMMENT 'BCrypt 密文',
     nickname      VARCHAR(40)  DEFAULT NULL COMMENT '昵称',
     phone         VARCHAR(20)  DEFAULT NULL COMMENT '手机号',
+    avatar        VARCHAR(255) DEFAULT NULL COMMENT '头像路径',
+    student_no    VARCHAR(32)  DEFAULT NULL COMMENT '学号',
+    college       VARCHAR(60)  DEFAULT NULL COMMENT '学院',
     role          VARCHAR(16)  NOT NULL COMMENT 'STUDENT / ADMIN',
     user_type     VARCHAR(16)  DEFAULT NULL COMMENT '平台身份：TAKER 接单者 / PUBLISHER 发布者',
+    gender        VARCHAR(16)  DEFAULT 'UNKNOWN' COMMENT '性别：MALE 男 / FEMALE 女 / UNKNOWN 未设置',
     verified      TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否实名认证通过',
+    gender_verified TINYINT(1) NOT NULL DEFAULT 0 COMMENT '性别是否经管理员审核确认',
+    gender_verified_at DATETIME(6) DEFAULT NULL COMMENT '性别认证时间',
+    super_admin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否超级管理员',
+    profile_updated_at DATETIME(6) DEFAULT NULL COMMENT '最近一次资料修改时间（15 天冷静期）',
     credit_score  INT          NOT NULL DEFAULT 100 COMMENT '信用分',
     status        VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / BANNED',
     created_at    DATETIME(6)  NOT NULL COMMENT '注册时间',
@@ -52,6 +60,14 @@ CREATE TABLE IF NOT EXISTS t_realname_auth (
     student_no     VARCHAR(32)  NOT NULL COMMENT '学号',
     college        VARCHAR(60)  DEFAULT NULL COMMENT '院系',
     card_image     VARCHAR(200) DEFAULT NULL COMMENT '学生证照片路径',
+    face_image     VARCHAR(200) DEFAULT NULL COMMENT '本人自拍照片路径',
+    face_status    VARCHAR(16)  DEFAULT NULL COMMENT 'PASS/MANUAL/FAIL/DEMO',
+    face_similarity DOUBLE      DEFAULT NULL COMMENT '人脸相似度 0~100',
+    face_gender    VARCHAR(8)   DEFAULT NULL COMMENT 'AI 预测性别 MALE/FEMALE/UNKNOWN',
+    face_gender_score DOUBLE    DEFAULT NULL COMMENT '性别预测置信度 0~1',
+    confirmed_gender VARCHAR(8) DEFAULT NULL COMMENT '管理员确认的性别',
+    face_provider  VARCHAR(60)  DEFAULT NULL COMMENT '识别引擎',
+    face_detail    VARCHAR(300) DEFAULT NULL COMMENT '核验说明',
     status         VARCHAR(16)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/APPROVED/REJECTED',
     reject_reason  VARCHAR(200) DEFAULT NULL COMMENT '驳回原因',
     submit_time    DATETIME(6)  NOT NULL COMMENT '提交时间',
@@ -185,3 +201,140 @@ CREATE TABLE IF NOT EXISTS t_report (
     CONSTRAINT fk_report_reporter FOREIGN KEY (reporter_id) REFERENCES t_user (id),
     CONSTRAINT fk_report_target FOREIGN KEY (target_id) REFERENCES t_user (id)
 ) ENGINE = InnoDB COMMENT ='举报表';
+
+-- 11. 订单沟通表（买家 / 卖家 / 管理员三方，按订单分房间）
+CREATE TABLE IF NOT EXISTS t_chat_message (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    order_id   BIGINT       NOT NULL COMMENT '所属订单（房间）',
+    sender_id  BIGINT       NOT NULL COMMENT '发送人',
+    content    VARCHAR(500) NOT NULL COMMENT '消息内容',
+    risk_flag  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否命中敏感词',
+    hit_words  VARCHAR(200) DEFAULT NULL COMMENT '命中的敏感词',
+    risk_handled TINYINT(1) NOT NULL DEFAULT 0 COMMENT '预警是否已处理',
+    risk_handler VARCHAR(32) DEFAULT NULL COMMENT '处理人',
+    risk_handle_at DATETIME(6) DEFAULT NULL COMMENT '处理时间',
+    risk_remark VARCHAR(200) DEFAULT NULL COMMENT '处理备注',
+    created_at DATETIME(6)  NOT NULL COMMENT '发送时间',
+    PRIMARY KEY (id),
+    KEY idx_chat_order (order_id),
+    KEY idx_chat_risk (risk_flag, risk_handled),
+    CONSTRAINT fk_chat_order FOREIGN KEY (order_id) REFERENCES t_order (id),
+    CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES t_user (id)
+) ENGINE = InnoDB COMMENT ='订单沟通消息表';
+
+-- 12. 聊天已读位置表（未读统计）
+CREATE TABLE IF NOT EXISTS t_chat_read_mark (
+    id             BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id        BIGINT      NOT NULL,
+    order_id       BIGINT      NOT NULL,
+    last_message_id BIGINT     NOT NULL DEFAULT 0 COMMENT '已读到的最后一条消息 id',
+    read_at        DATETIME(6) DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_chat_read_user_order (user_id, order_id),
+    CONSTRAINT fk_read_user FOREIGN KEY (user_id) REFERENCES t_user (id),
+    CONSTRAINT fk_read_order FOREIGN KEY (order_id) REFERENCES t_order (id)
+) ENGINE = InnoDB COMMENT ='聊天已读位置表';
+
+-- 13. 独立客服会话表
+CREATE TABLE IF NOT EXISTS t_support_conversation (
+    id                BIGINT      NOT NULL AUTO_INCREMENT,
+    student_id        BIGINT      NOT NULL COMMENT '咨询学生',
+    title             VARCHAR(100) NOT NULL COMMENT '咨询主题',
+    status            VARCHAR(16) NOT NULL DEFAULT 'OPEN' COMMENT 'OPEN / CLOSED',
+    created_by        VARCHAR(32) DEFAULT NULL COMMENT '发起人账号',
+    created_at        DATETIME(6) NOT NULL,
+    closed_at         DATETIME(6) DEFAULT NULL,
+    admin_last_read_id BIGINT     NOT NULL DEFAULT 0,
+    student_last_read_id BIGINT   NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_support_status (status),
+    CONSTRAINT fk_support_student FOREIGN KEY (student_id) REFERENCES t_user (id)
+) ENGINE = InnoDB COMMENT ='独立客服会话表';
+
+-- 14. 客服消息表
+CREATE TABLE IF NOT EXISTS t_support_message (
+    id             BIGINT      NOT NULL AUTO_INCREMENT,
+    conversation_id BIGINT     NOT NULL,
+    sender_id      BIGINT      NOT NULL,
+    content        VARCHAR(500) NOT NULL,
+    risk_flag      TINYINT(1)  NOT NULL DEFAULT 0,
+    hit_words      VARCHAR(200) DEFAULT NULL,
+    created_at     DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_support_msg_conv (conversation_id),
+    CONSTRAINT fk_support_msg_conv FOREIGN KEY (conversation_id) REFERENCES t_support_conversation (id),
+    CONSTRAINT fk_support_msg_sender FOREIGN KEY (sender_id) REFERENCES t_user (id)
+) ENGINE = InnoDB COMMENT ='客服消息表';
+
+-- ============================================================
+-- 已有数据库升级语句（如果是旧库，可手动执行下面这些 ALTER）
+-- ============================================================
+-- ALTER TABLE t_user
+--   ADD COLUMN avatar VARCHAR(255) NULL,
+--   ADD COLUMN student_no VARCHAR(32) NULL,
+--   ADD COLUMN college VARCHAR(60) NULL,
+--   ADD COLUMN gender_verified TINYINT(1) NOT NULL DEFAULT 0,
+--   ADD COLUMN gender_verified_at DATETIME(6) NULL,
+--   ADD COLUMN profile_updated_at DATETIME(6) NULL;
+-- ALTER TABLE t_realname_auth
+--   ADD COLUMN face_image VARCHAR(200) NULL,
+--   ADD COLUMN face_status VARCHAR(16) NULL,
+--   ADD COLUMN face_similarity DOUBLE NULL,
+--   ADD COLUMN face_gender VARCHAR(8) NULL,
+--   ADD COLUMN face_gender_score DOUBLE NULL,
+--   ADD COLUMN confirmed_gender VARCHAR(8) NULL,
+--   ADD COLUMN face_provider VARCHAR(60) NULL,
+--   ADD COLUMN face_detail VARCHAR(300) NULL;
+-- ALTER TABLE t_chat_message
+--   ADD COLUMN risk_flag TINYINT(1) NOT NULL DEFAULT 0,
+--   ADD COLUMN hit_words VARCHAR(200) NULL,
+--   ADD COLUMN risk_handled TINYINT(1) NOT NULL DEFAULT 0,
+--   ADD COLUMN risk_handler VARCHAR(32) NULL,
+--   ADD COLUMN risk_handle_at DATETIME(6) NULL,
+--   ADD COLUMN risk_remark VARCHAR(200) NULL;
+
+-- 公共聊天室（大厅）消息：发布者 / 接单者 / 管理员 / 超级管理员共用一个聊天室
+CREATE TABLE IF NOT EXISTS t_lobby_message (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    sender_id BIGINT NOT NULL,
+    content VARCHAR(300) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_lobby_created (created_at),
+    CONSTRAINT fk_lobby_sender FOREIGN KEY (sender_id) REFERENCES t_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公共聊天室消息';
+
+-- 随手拍（类朋友圈）：一条动态可带最多 9 张图，配文 500 字，其他人可点赞、评论
+CREATE TABLE IF NOT EXISTS t_moment (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    author_id BIGINT NOT NULL,
+    content VARCHAR(500) NULL,
+    image_urls VARCHAR(1200) NULL,
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_moment_created (created_at),
+    CONSTRAINT fk_moment_author FOREIGN KEY (author_id) REFERENCES t_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随手拍动态';
+
+CREATE TABLE IF NOT EXISTS t_moment_like (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    moment_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_moment_user (moment_id, user_id),
+    CONSTRAINT fk_like_moment FOREIGN KEY (moment_id) REFERENCES t_moment (id),
+    CONSTRAINT fk_like_user FOREIGN KEY (user_id) REFERENCES t_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随手拍点赞';
+
+CREATE TABLE IF NOT EXISTS t_moment_comment (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    moment_id BIGINT NOT NULL,
+    author_id BIGINT NOT NULL,
+    content VARCHAR(300) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    KEY idx_mc_moment (moment_id),
+    CONSTRAINT fk_mc_moment FOREIGN KEY (moment_id) REFERENCES t_moment (id),
+    CONSTRAINT fk_mc_author FOREIGN KEY (author_id) REFERENCES t_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随手拍评论';

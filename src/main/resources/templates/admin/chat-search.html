@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('消息检索')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('chat-search')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('消息检索', '按订单、用户、时间与敏感词查找沟通记录并导出 CSV')}"></div>
+
+    <div class="content">
+        <div class="admin-card" style="margin-bottom:14px">
+            <div class="head"><h3>筛选条件</h3></div>
+            <div class="body">
+                <form method="get" th:action="@{/admin/chat/search}"
+                      style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+                    <div class="field" style="min-width:180px">
+                        <label>消息关键词</label>
+                        <input type="text" name="kw" th:value="${kw}" placeholder="包含的文字">
+                    </div>
+                    <div class="field">
+                        <label>订单</label>
+                        <select name="orderId">
+                            <option value="">全部订单</option>
+                            <option th:each="o : ${orders}" th:value="${o.id}"
+                                    th:selected="${orderId != null and orderId == o.id}"
+                                    th:text="${o.title}">订单</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>发送人</label>
+                        <select name="senderId">
+                            <option value="">全部用户</option>
+                            <option th:each="u : ${users}" th:value="${u.id}"
+                                    th:selected="${senderId != null and senderId == u.id}"
+                                    th:text="${u.displayName}">用户</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>开始日期</label>
+                        <input type="date" name="from" th:value="${from}">
+                    </div>
+                    <div class="field">
+                        <label>结束日期</label>
+                        <input type="date" name="to" th:value="${to}">
+                    </div>
+                    <label style="font-size:12.5px;display:flex;align-items:center;gap:5px">
+                        <input type="checkbox" name="onlyRisk" value="1"
+                               th:checked="${onlyRisk == '1' or onlyRisk == 'true'}"> 仅敏感词预警
+                    </label>
+                    <button class="btn btn-primary btn-sm" type="submit">查询</button>
+                    <a class="btn btn-ghost btn-sm"
+                       th:href="@{/admin/chat/export(kw=${kw},orderId=${orderId},senderId=${senderId},from=${from},to=${to},onlyRisk=${onlyRisk})}">
+                        ⬇ 导出当前结果
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div class="head">
+                <h3>聊天记录</h3>
+                <span style="color:#98a2b3;font-size:12px" th:text="'共 ' + ${page.totalElements} + ' 条'">共 0 条</span>
+            </div>
+            <div class="body flush">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                        <tr><th>时间</th><th>订单</th><th>发送人</th><th>角色</th><th>内容</th><th>预警</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${page.content}">
+                            <td style="white-space:nowrap;color:#98a2b3;font-size:12px"
+                                th:text="${m.fullTimeText}">时间</td>
+                            <td><a th:href="@{/admin/chat(orderId=${m.order.id})}" th:text="${m.order.title}">订单</a></td>
+                            <td th:text="${m.senderName}">同学</td>
+                            <td><span class="chip" th:classappend="${m.senderRoleColor}"
+                                      th:text="${m.senderRoleLabel}">买家</span></td>
+                            <td style="max-width:420px;word-break:break-all" th:text="${m.content}">内容</td>
+                            <td>
+                                <span class="chip" th:if="${m.riskFlag}" th:classappend="${m.riskColor}"
+                                      th:text="${m.riskLabel + (m.hitWords != null ? '：' + m.hitWords : '')}">预警</span>
+                                <span th:unless="${m.riskFlag}" style="color:#c7cdd8;font-size:12px">正常</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" th:if="${page.content.isEmpty()}">没有符合条件的聊天记录</div>
+            </div>
+        </div>
+
+        <div class="pager" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}"
+               th:href="@{/admin/chat/search(page=${page.number - 1},kw=${kw},orderId=${orderId},senderId=${senderId},from=${from},to=${to},onlyRisk=${onlyRisk})}">上一页</a>
+            <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+            <a th:each="i : ${pages}"
+               th:href="@{/admin/chat/search(page=${i},kw=${kw},orderId=${orderId},senderId=${senderId},from=${from},to=${to},onlyRisk=${onlyRisk})}"
+               th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+            <a th:if="${page.hasNext()}"
+               th:href="@{/admin/chat/search(page=${page.number + 1},kw=${kw},orderId=${orderId},senderId=${senderId},from=${from},to=${to},onlyRisk=${onlyRisk})}">下一页</a>
+            <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

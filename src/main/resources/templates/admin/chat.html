@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('订单沟通')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('chat')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('订单沟通', '买家 / 卖家 / 管理员三方聊天 + 未读统计 + 预警')}"></div>
+
+    <div class="content">
+        <div class="card" style="margin-bottom:12px">
+            <div class="card-body tight" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px">
+                <a class="btn btn-ghost btn-sm" th:href="@{/admin/chat/search}">🔎 消息检索与导出</a>
+                <a class="btn btn-ghost btn-sm" th:href="@{/admin/chat/alerts}">
+                    ⚠️ 敏感词预警
+                    <span class="chip chip-red" th:if="${pendingRisk > 0}" th:text="${pendingRisk}">0</span>
+                </a>
+                <a class="btn btn-ghost btn-sm" th:href="@{/admin/support}">
+                    🎧 客服工作台
+                    <span class="chip chip-orange" th:if="${supportUnread > 0}" th:text="${supportUnread}">0</span>
+                </a>
+                <span style="margin-left:auto;color:#667085">未读消息 <b data-unread-badge th:text="${totalUnread}">0</b> 条</span>
+            </div>
+        </div>
+
+        <div class="chat-layout">
+            <!-- 左：会话列表（每个有消息的订单一条，按最新消息排序） -->
+            <div class="admin-card">
+                <div class="head">
+                    <h3>会话列表</h3>
+                    <span style="color:#98a2b3;font-size:12px">共 <b th:text="${sessions.size()}">0</b> 个订单</span>
+                </div>
+                <div class="body flush chat-sessions">
+                    <a class="chat-session" th:each="s : ${sessions}"
+                       th:classappend="${order != null and order.id == s.order.id} ? 'on'"
+                       th:href="@{/admin/chat(orderId=${s.order.id})}">
+                        <strong th:text="${s.order.title}">需求标题</strong>
+                        <small>
+                            <span th:text="${s.last.senderName}">同学</span>：<span th:text="${s.last.content}">消息</span>
+                        </small>
+                        <br>
+                        <small th:text="'共 ' + ${s.count} + ' 条 · ' + ${s.last.timeText} + ' · ' + ${s.order.status.label}">共 0 条</small>
+                        <span class="chip chip-red" style="margin-left:6px" th:if="${s.unread > 0}"
+                              th:text="${s.unread} + ' 未读'">未读</span>
+                    </a>
+                    <div class="empty" th:if="${sessions.isEmpty()}">
+                        还没有任何沟通，等买家或卖家在订单详情里发言后就会出现在这里
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右：选中订单的聊天室 -->
+            <div class="admin-card" th:if="${order != null}">
+                <div class="head">
+                    <h3 th:text="${order.title}">订单标题</h3>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <span class="chip" th:classappend="'chip-' + ${order.status.color}" th:text="${order.status.label}">待接单</span>
+                        <a class="btn btn-ghost btn-sm" th:href="@{/admin/orders/{id}(id=${order.id})}">查看订单</a>
+                    </div>
+                </div>
+                <div class="body">
+                    <div class="hint" style="margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                        <span>买家 <b th:text="${order.publisher.displayName}">罗锦涛</b></span>
+                        <span class="chip" th:classappend="${order.publisher.genderColor}"
+                              th:text="${order.publisher.genderSymbol} + ' ' + ${order.publisher.genderLabel}">♂ 男</span>
+                        <span style="color:#c7cdd8">|</span>
+                        <span th:if="${order.accepter != null}">卖家 <b th:text="${order.accepter.displayName}">李哲</b></span>
+                        <span th:if="${order.accepter == null}">卖家 <b>待接单</b></span>
+                        <span class="chip" th:if="${order.accepter != null}"
+                              th:classappend="${order.accepter.genderColor}"
+                              th:text="${order.accepter.genderSymbol} + ' ' + ${order.accepter.genderLabel}">♀ 女</span>
+                        <span style="color:#c7cdd8">|</span>
+                        <span>共 <b th:text="${msgCount}">0</b> 条消息</span>
+                    </div>
+
+                    <div class="chat-box" id="chatBox"
+                         th:attr="data-url=@{/admin/chat/{id}/messages(id=${order.id})},data-me=${currentUser.id}">
+                        <div class="chat-empty" th:if="${messages.isEmpty()}">双方还没有发言</div>
+                        <div class="chat-msg" th:each="m : ${messages}"
+                             th:classappend="${(currentUser != null and m.sender != null and m.sender.id == currentUser.id) ? 'mine' : (m.sender != null and m.sender.role.name() == 'ADMIN' ? 'adm' : '')}">
+                            <img class="chat-ava" th:if="${m.sender != null and m.sender.avatar != null and !m.sender.avatar.isEmpty()}" th:src="${m.sender.avatar}" alt="">
+                            <span class="chat-ava chat-ava-text" th:if="${m.sender == null or m.sender.avatar == null or m.sender.avatar.isEmpty()}" th:text="${m.sender == null ? '?' : m.sender.avatarText}">A</span>
+                            <div class="chat-main">
+                                <div class="chat-name">
+                                    <b th:text="${m.senderName}">同学</b>
+                                    <span class="chip" th:classappend="${m.senderRoleColor}" th:text="${m.senderRoleLabel}">买家</span>
+                                    <span th:text="${m.senderGenderSymbol}">♂</span>
+                                    <span class="chip" th:if="${m.riskFlag}" th:classappend="${m.riskColor}"
+                                          th:text="${m.riskLabel}">敏感词预警</span>
+                                </div>
+                                <div class="chat-content" th:text="${m.content}">消息内容</div>
+                                <div class="chat-time" th:text="${m.timeText}">12:00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form class="chat-input" id="chatForm">
+                        <span class="chat-emoji" title="表情">🙂</span>
+                        <input type="text" id="chatText" maxlength="500" placeholder="以管理员身份回复…">
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <div class="hint" id="chatTip">管理员消息以紫色「管理员」标签展示；沟通记录全部入库，可作为纠纷处理凭证。</div>
+                </div>
+            </div>
+
+            <div class="admin-card" th:if="${order == null}">
+                <div class="body">
+                    <div class="empty">左侧还没有会话，选中一个订单后即可查看并回复</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>
+

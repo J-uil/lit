@@ -219,7 +219,10 @@ public class AuthController {
     }
 
     @GetMapping("/register")
-    public String registerPage() {
+    public String registerPage(Model model) {
+        // 性别单选项：只给“男 / 女”，允许不选（存 UNKNOWN）
+        model.addAttribute("genderOptions", List.of(com.campus.order.common.Gender.MALE,
+                com.campus.order.common.Gender.FEMALE));
         return "register";
     }
 
@@ -232,6 +235,7 @@ public class AuthController {
                            @RequestParam(required = false) String studentNo,
                            @RequestParam(required = false) String college,
                            @RequestParam(required = false) String userType,
+                           @RequestParam(required = false) String gender,
                            @RequestParam(required = false) MultipartFile avatar,
                            Model model) {
         // 校验失败回显时保留用户已填的文本字段
@@ -241,6 +245,9 @@ public class AuthController {
         model.addAttribute("studentNo", studentNo);
         model.addAttribute("college", college);
         model.addAttribute("userType", userType);
+        model.addAttribute("gender", gender);
+        model.addAttribute("genderOptions", List.of(com.campus.order.common.Gender.MALE,
+                com.campus.order.common.Gender.FEMALE));
         if (!password.equals(password2)) {
             model.addAttribute("err", "两次输入的密码不一致");
             return "register";
@@ -254,7 +261,8 @@ public class AuthController {
         try {
             // 头像选填：上传成功后拿到 /uploads/xxx 路径
             String avatarUrl = (avatar != null && !avatar.isEmpty()) ? uploadService.save(avatar) : null;
-            userService.register(username, password, nickname, phone, studentNo, college, avatarUrl, type);
+            userService.register(username, password, nickname, phone, studentNo, college, avatarUrl, type,
+                    com.campus.order.common.Gender.parse(gender));
             model.addAttribute("msg", "注册成功，请登录；首次使用请先完成实名认证");
             return "login";
         } catch (BizException e) {

@@ -116,7 +116,8 @@
                             <tr th:each="a : ${pendingAuthList}">
                                 <td>
                                     <div class="mini-user">
-                                        <span class="avatar" th:text="${a.user.avatarText}">A</span>
+                                        <span class="avatar" th:if="${a.user.avatar != null and !a.user.avatar.isEmpty()}"><img th:src="${a.user.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${a.user.avatar != null and !a.user.avatar.isEmpty()}" th:text="${a.user.avatarText}">A</span>
                                         <span><strong th:text="${a.user.displayName}">同学</strong>
                                         <small th:text="'@' + ${a.user.username}">账号</small></span>
                                     </div>
@@ -320,3 +321,4 @@
 </script>
 </body>
 </html>
+

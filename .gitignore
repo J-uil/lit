@@ -1,0 +1,36 @@
+# ---- 编译/打包产物 ----
+target/
+*.class
+*.jar
+*.jar.original
+!.mvn/wrapper/*.jar
+
+# ---- 内置 Java 运行环境（离线包自带，不入库） ----
+runtime/
+
+# ---- 本地数据库与运行时数据 ----
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+
+# ---- 运行日志 ----
+logs/
+*.log
+*.log.gz
+console.err.log
+
+# ---- 用户上传的证件照/头像（运行时产生） ----
+uploads/
+
+# ---- IDE / 系统文件 ----
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---- 临时文件 ----
+*.tmp
+*.bak
+*.orig

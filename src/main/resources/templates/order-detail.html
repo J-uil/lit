@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head(title=${order.title})}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('orders')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div style="margin:18px 0 12px;color:#8a94a6;font-size:12.5px">
+        <a th:href="@{/}" style="color:#8a94a6">首页</a> /
+        <a th:href="@{/orders}" style="color:#8a94a6">订单大厅</a> / 订单详情
+    </div>
+
+    <div class="alert alert-ok" th:if="${created}">需求发布成功，已完成实名认证的同学可以接单了。</div>
+
+    <div class="detail-grid">
+        <!-- 主区 -->
+        <div class="detail-main">
+            <div class="card">
+                <!-- 分类配图横幅：按订单所属分类自动匹配插画 -->
+                <div class="detail-banner">
+                    <img th:src="@{/images/cat-{code}.jpg(code=${order.category.code.toLowerCase()})}"
+                         th:alt="${order.category.name}">
+                </div>
+                <div class="detail-status">
+                    <span class="chip" th:classappend="'chip-' + ${order.status.color}"
+                          th:text="${order.status.label}">待接单</span>
+                    <span class="cat-chip"><span th:text="${order.category.icon}">📦</span><span th:text="${order.category.name}">代拿</span></span>
+                    <span style="color:#4b5563;font-size:12.5px" th:text="${order.remainText} == '已超时' ? '已超过截止时间' : ('剩余 ' + ${order.remainText})">剩余</span>
+                    <span class="no" th:text="'订单号 ' + ${order.orderNo} + ' · 👁 ' + ${order.viewCount}">订单号</span>
+                </div>
+
+                <div class="detail-title" th:text="${order.title}">需求标题</div>
+
+                <div class="detail-reward">
+                    <span class="reward" style="font-size:26px" th:text="'¥' + ${#numbers.formatDecimal(order.reward, 1, 2)}">¥5.00</span>
+                    <span style="color:#8a94a6;font-size:12.5px">报酬由发布者线下支付，平台只做撮合与留痕</span>
+                </div>
+
+                <div class="detail-meta">
+                    <div><span>买家 · 发布者</span><b>
+                        <span th:text="${order.publisher.displayName}">同学</span>
+                        <span class="chip" th:classappend="${order.publisher.genderColor}"
+                              th:text="${order.publisher.genderSymbol} + ' ' + ${order.publisher.genderLabel}">♂ 男</span>
+                    </b></div>
+                    <div><span>卖家 · 接单者</span><b th:if="${order.accepter != null}">
+                        <span th:text="${order.accepter.displayName}">同学</span>
+                        <span class="chip" th:classappend="${order.accepter.genderColor}"
+                              th:text="${order.accepter.genderSymbol} + ' ' + ${order.accepter.genderLabel}">♀ 女</span>
+                    </b>
+                        <b th:if="${order.accepter == null}" th:text="${order.accepterName}">待接单</b>
+                    </div>
+                    <div><span>取件 / 起点</span><b th:text="${order.pickupAddress != null and !order.pickupAddress.isEmpty() ? order.pickupAddress : '未填写'}">校园内</b></div>
+                    <div><span>送达 / 终点</span><b th:text="${order.deliveryAddress != null and !order.deliveryAddress.isEmpty() ? order.deliveryAddress : '未填写'}">宿舍楼下</b></div>
+                    <div><span>截止时间</span><b th:text="${order.deadlineText}">2026-11-06 18:00</b></div>
+                    <div><span>发布时间</span><b th:text="${order.createdText}">2026-11-05 18:00</b></div>
+                </div>
+
+                <div class="detail-desc" th:text="${order.description}">需求描述</div>
+
+                <!-- 完成说明 -->
+                <div th:if="${order.finishProof != null}" style="margin:14px 20px;padding:12px 14px;background:#e9f8ef;border-radius:10px">
+                    <div style="font-size:12.5px;color:#15803d;font-weight:700">接单者提交的完成说明</div>
+                    <div style="white-space:pre-wrap" th:text="${order.finishProof}">已完成</div>
+                </div>
+
+                <!-- 操作区 -->
+                <div class="detail-actions">
+                    <th:block th:if="${me == null}">
+                        <a class="btn btn-primary" th:href="@{/login(redirect='/orders/' + ${order.id})}">登录后接单</a>
+                        <span style="color:#8a94a6;font-size:12.5px;align-self:center">接单前需登录并完成实名认证</span>
+                    </th:block>
+
+                    <th:block th:if="${me != null}">
+                        <!-- 接单：点击后二次确认，避免误点 -->
+                        <form th:if="${canAccept}" th:action="@{/orders/{id}/accept(id=${order.id})}" method="post" style="margin:0"
+                              onsubmit="return confirm('确认接下这个订单吗？\n接单后如中途放弃会被判定为逃单，扣 10 分信用分。')">
+                            <button class="btn btn-accent" type="submit">✓ 确认接单</button>
+                        </form>
+
+                        <!-- 开始执行 -->
+                        <form th:if="${canStart}" th:action="@{/orders/{id}/start(id=${order.id})}" method="post" style="margin:0">
+                            <button class="btn btn-primary" type="submit">开始执行</button>
+                        </form>
+
+                        <!-- 提交完成 -->
+                        <details th:if="${canSubmit}" style="flex:1;min-width:280px">
+                            <summary class="btn btn-primary" style="list-style:none">提交完成</summary>
+                            <form th:action="@{/orders/{id}/submit(id=${order.id})}" method="post"
+                                  style="display:flex;gap:8px;margin-top:10px">
+                                <input type="text" name="finishProof" placeholder="说明完成情况，如：已送到 3 栋 402 门口" required>
+                                <button class="btn btn-primary btn-sm" type="submit">确认提交</button>
+                            </form>
+                        </details>
+
+                        <!-- 确认完成 -->
+                        <form th:if="${canConfirm}" th:action="@{/orders/{id}/confirm(id=${order.id})}" method="post" style="margin:0">
+                            <button class="btn btn-success" type="submit">确认完成</button>
+                        </form>
+
+                        <!-- 取消 -->
+                        <details th:if="${canCancel}">
+                            <summary class="btn btn-ghost" style="list-style:none">取消 / 放弃</summary>
+                            <form th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post"
+                                  style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                                <input type="text" name="reason" placeholder="填写取消原因（必填，会写进订单日志）" required>
+                                <button class="btn btn-danger btn-sm" type="submit">确认取消</button>
+                            </form>
+                            <div class="hint" th:if="${isAccepter}">⚠️ 接单后放弃会被判定为逃单：扣 10 分信用分，订单重新放回大厅。</div>
+                            <div class="hint" th:if="${isPublisher}">⚠️ 已被接单后取消订单：扣 5 分信用分。</div>
+                        </details>
+
+                        <span th:if="${order.status.name() == 'PENDING' and isPublisher}"
+                              style="align-self:center;color:#8a94a6;font-size:12.5px">正在等待其他同学接单…</span>
+
+                        <span th:if="${order.status.name() == 'SUBMITTED' and isAccepter}"
+                              style="align-self:center;color:#8a94a6;font-size:12.5px">已提交，等待发布者确认（24 小时后自动确认）</span>
+
+                        <span th:if="${order.status.name() == 'COMPLETED'}"
+                              style="align-self:center;color:#16a34a;font-size:12.5px">✅ 订单已完成，感谢守约</span>
+
+                        <span th:if="${acceptReason != null}"
+                              style="align-self:center;color:#b42318;font-size:12.5px">
+                            <span th:text="${acceptReason}">暂不能接单</span>
+                            <a th:if="${!me.verified}" th:href="@{/my/auth}" style="color:#2b6cf6;font-weight:600">去认证</a>
+                        </span>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- 透明化时间轴 -->
+            <div class="card">
+                <div class="card-head">
+                    <h3>接单全流程记录</h3>
+                    <span class="sub">发布 → 接单 → 执行 → 提交 → 确认，每一步都可追溯</span>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="tl-item" th:each="log : ${logs}">
+                            <span class="tl-dot" th:classappend="${log.dotColor}"></span>
+                            <div class="tl-head">
+                                <b th:text="${log.action.label}">接单</b>
+                                <span class="chip chip-gray" th:text="${log.operatorName}">同学</span>
+                                <span class="tl-time" th:text="${log.timeText}">2026-11-05 18:00</span>
+                            </div>
+                            <div class="tl-content" th:text="${log.content}">操作说明</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 互评 -->
+            <div class="card">
+                <div class="card-head">
+                    <h3>双方互评</h3>
+                    <span class="sub">完成订单后可以互相评价</span>
+                </div>
+                <div class="card-body">
+                    <div class="review-item" th:each="r : ${reviews}">
+                        <div class="head">
+                            <span class="avatar" th:if="${r.fromUser.avatar != null and !r.fromUser.avatar.isEmpty()}"><img th:src="${r.fromUser.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${r.fromUser.avatar != null and !r.fromUser.avatar.isEmpty()}" th:text="${r.fromUser.avatarText}">A</span>
+                            <b th:text="${r.fromUser.displayName}">同学</b>
+                            <span style="color:#8a94a6;font-size:12px" th:text="'评价了 ' + ${r.toUser.displayName}">评价对象</span>
+                            <span class="stars" th:text="${r.stars}">★★★★★</span>
+                            <span class="tl-time" th:text="${r.createdText}">时间</span>
+                        </div>
+                        <p th:text="${r.content}">很准时，谢谢！</p>
+                    </div>
+
+                    <div class="empty" style="padding:18px" th:if="${reviews.isEmpty()}">还没有评价</div>
+
+                    <form class="review-form" th:if="${canReview}" th:action="@{/orders/{id}/review(id=${order.id})}" method="post">
+                        <select name="rating">
+                            <option value="5">★★★★★ 5 分</option>
+                            <option value="4">★★★★☆ 4 分</option>
+                            <option value="3">★★★☆☆ 3 分</option>
+                            <option value="2">★★☆☆☆ 2 分</option>
+                            <option value="1">★☆☆☆☆ 1 分</option>
+                        </select>
+                        <input type="text" name="content" placeholder="说说这次互助体验（选填）">
+                        <button class="btn btn-primary btn-sm" type="submit">提交评价</button>
+                    </form>
+                    <div class="hint" th:if="${myReview != null}">你已评价：<span class="stars" th:text="${myReview.stars}">★★★★★</span></div>
+                </div>
+            </div>
+
+            <!-- 订单沟通：买家 / 卖家 / 管理员三方聊天室 -->
+            <div class="card" th:if="${canChat}">
+                <div class="card-head">
+                    <h3>订单沟通</h3>
+                    <span class="sub">买家、卖家与管理员三方可见 · 每 4 秒自动刷新</span>
+                </div>
+                <div class="card-body">
+                    <div class="chat-box" id="chatBox"
+                         th:attr="data-url=@{/orders/{id}/messages(id=${order.id})},data-me=${me != null ? me.id : ''}">
+                        <div class="chat-empty" th:if="${chatMessages.isEmpty()}">还没有消息，先约一下取件时间吧</div>
+                        <div class="chat-msg" th:each="m : ${chatMessages}"
+                             th:classappend="${(me != null and m.sender != null and m.sender.id == me.id) ? 'mine' : (m.sender != null and m.sender.role.name() == 'ADMIN' ? 'adm' : '')}">
+                            <img class="chat-ava" th:if="${m.sender != null and m.sender.avatar != null and !m.sender.avatar.isEmpty()}" th:src="${m.sender.avatar}" alt="">
+                            <span class="chat-ava chat-ava-text" th:if="${m.sender == null or m.sender.avatar == null or m.sender.avatar.isEmpty()}" th:text="${m.sender == null ? '?' : m.sender.avatarText}">A</span>
+                            <div class="chat-main">
+                                <div class="chat-name">
+                                    <b th:text="${m.senderName}">同学</b>
+                                    <span class="chip" th:classappend="${m.senderRoleColor}" th:text="${m.senderRoleLabel}">买家</span>
+                                    <span th:text="${m.senderGenderSymbol}">♂</span>
+                                </div>
+                                <div class="chat-content" th:text="${m.content}">消息内容</div>
+                                <div class="chat-time" th:text="${m.timeText}">12:00</div>
+                            </div>
+                        </div>
+                    </div>
+                    <form class="chat-input" id="chatForm">
+                        <span class="chat-emoji" title="表情">🙂</span>
+                        <input type="text" id="chatText" maxlength="500" placeholder="发消息…">
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <div class="hint" id="chatTip">消息会留存在订单里，管理员可随时查看，请注意文明沟通。</div>
+                </div>
+            </div>
+
+            <!-- 举报 -->
+            <div class="card">
+                <div class="card-head">
+                    <h3>举报与申诉</h3>
+                    <span class="sub">遇到虚假需求、恶意逃单可提交举报，管理员会介入</span>
+                </div>
+                <div class="card-body">
+                    <details>
+                        <summary style="cursor:pointer;color:#4b5563">我要举报这个订单</summary>
+                        <form th:action="@{/orders/{id}/report(id=${order.id})}" method="post" style="margin-top:12px">
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>举报原因</label>
+                                    <select name="reason">
+                                        <option>虚假需求</option>
+                                        <option>接单后失联 / 逃单</option>
+                                        <option>服务态度问题</option>
+                                        <option>需求内容违规</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>补充说明</label>
+                                    <input type="text" name="detail" placeholder="简要描述情况">
+                                </div>
+                            </div>
+                            <button class="btn btn-danger btn-sm" type="submit">提交举报</button>
+                        </form>
+                    </details>
+                </div>
+            </div>
+        </div>
+
+        <!-- 侧栏 -->
+        <aside class="detail-main" style="gap:14px">
+            <div class="card side-card">
+                <div class="card-head"><h3>交易参与方</h3></div>
+                <div class="card-body" style="padding-top:4px">
+                    <div class="party">
+                        <span class="avatar" th:if="${order.publisher.avatar != null and !order.publisher.avatar.isEmpty()}"><img th:src="${order.publisher.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${order.publisher.avatar != null and !order.publisher.avatar.isEmpty()}" th:text="${order.publisher.avatarText}">A</span>
+                        <div class="info">
+                            <strong th:text="${order.publisher.displayName} + '（买家 / 发布者）'">发布者</strong>
+                            <small>
+                                <span class="chip" th:classappend="${order.publisher.genderColor}"
+                                      th:text="${order.publisher.genderSymbol} + ' ' + ${order.publisher.genderLabel}">♂ 男</span>
+                                <span th:text="${order.publisher.verified ? '✓ 已实名认证' : '未实名认证'}">已实名</span>
+                            </small>
+                            <div class="credit-bar"><i th:style="'width:' + ${order.publisher.creditScore} + '%'"></i></div>
+                            <small th:text="'信用 ' + ${order.publisher.creditScore} + ' 分 · ' + ${order.publisher.creditLevel}">信用分</small>
+                        </div>
+                    </div>
+                    <div class="party" th:if="${order.accepter != null}">
+                        <span class="avatar" th:if="${order.accepter.avatar != null and !order.accepter.avatar.isEmpty()}"><img th:src="${order.accepter.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${order.accepter.avatar != null and !order.accepter.avatar.isEmpty()}" th:text="${order.accepter.avatarText}">A</span>
+                        <div class="info">
+                            <strong th:text="${order.accepter.displayName} + '（卖家 / 接单者）'">接单者</strong>
+                            <small>
+                                <span class="chip" th:classappend="${order.accepter.genderColor}"
+                                      th:text="${order.accepter.genderSymbol} + ' ' + ${order.accepter.genderLabel}">♀ 女</span>
+                                <span th:text="${order.accepter.verified ? '✓ 已实名认证' : '未实名认证'}">已实名</span>
+                            </small>
+                            <div class="credit-bar"><i th:style="'width:' + ${order.accepter.creditScore} + '%'"></i></div>
+                            <small th:text="'信用 ' + ${order.accepter.creditScore} + ' 分 · ' + ${order.accepter.creditLevel}">信用分</small>
+                        </div>
+                    </div>
+                    <div class="party" th:if="${order.accepter == null}">
+                        <span class="avatar" style="background:#f3f4f6;color:#8a94a6">?</span>
+                        <div class="info">
+                            <strong>还没有人接单</strong>
+                            <small>实名认证后可接单，先到先得</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3>安全保障</h3></div>
+                <div class="card-body">
+                    <ul class="tip-list">
+                        <li>发布与接单均需实名认证，身份资料仅管理员可见。</li>
+                        <li>所有操作写入订单日志，出现纠纷以日志为准。</li>
+                        <li>接单后逃单扣 10 分信用分，累计低于 60 分限制接单。</li>
+                        <li>接单者提交 24 小时后未确认，系统自动确认。</li>
+                        <li>禁止发布代考、代写论文、刷单等违规需求。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3>订单状态</h3></div>
+                <div class="card-body" style="font-size:12.5px;color:#4b5563;line-height:2">
+                    当前：<span class="chip" th:classappend="'chip-' + ${order.status.color}" th:text="${order.status.label}">待接单</span><br>
+                    接单时间：<span th:text="${order.acceptedAt != null ? order.acceptedText : '—'}">—</span><br>
+                    提交时间：<span th:text="${order.submittedAt != null ? order.submittedText : '—'}">—</span><br>
+                    完成时间：<span th:text="${order.completedAt != null ? order.completedText : '—'}">—</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<!-- 订单沟通：4 秒轮询刷新（后台聊天页共用同一份脚本） -->
+<script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>
+
+

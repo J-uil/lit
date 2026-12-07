@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('登录')}"></head>
+<body>
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <span class="logo-mark">校</span>
+            <span>校园接单服务平台</span>
+        </div>
+        <h1>欢迎回来</h1>
+        <p class="sub">登录后即可发布需求、接单赚零花钱</p>
+
+        <div class="alert alert-err" th:if="${err != null}" th:text="${err}">账号或密码错误</div>
+        <div class="alert alert-ok" th:if="${msg != null}" th:text="${msg}">注册成功</div>
+
+        <form th:action="@{/login}" method="post">
+            <input type="hidden" name="redirect" th:value="${redirect}">
+            <div class="field">
+                <label>账号</label>
+                <!-- 上次勾选“记住账号”后，账号会自动回填 -->
+                <input type="text" name="username" id="loginUsername" th:value="${username}"
+                       placeholder="如 student01" autocomplete="username" required>
+            </div>
+            <div class="field">
+                <label>密码</label>
+                <input type="password" name="password" id="loginPassword"
+                       placeholder="请输入密码" autocomplete="current-password" required>
+            </div>
+
+            <!-- 记住账号：把账号 / 昵称 / 本次登录时间写进 30 天有效的 Cookie -->
+            <label class="remember-line">
+                <input type="checkbox" name="remember" value="true" checked>
+                <span>记住账号，下次登录免输入（30 天有效）</span>
+            </label>
+
+            <button class="btn btn-primary btn-block" type="submit" style="height:42px">登 录</button>
+        </form>
+
+        <!-- 最近登录记录：点一下就能切换账号 -->
+        <div class="recent-login" th:if="${rememberedAccounts != null and !rememberedAccounts.isEmpty()}">
+            <div class="rl-head">
+                <span>最近登录</span>
+                <small th:text="'共 ' + ${#lists.size(rememberedAccounts)} + ' 个账号记录'">共 0 个</small>
+            </div>
+            <div class="rl-list">
+                <button type="button" class="rl-chip" th:each="a, i : ${rememberedAccounts}"
+                        th:attr="data-user=${a.username}"
+                        th:classappend="${i.index == 0} ? 'on'">
+                    <span class="rl-avatar" th:text="${a.initial}">罗</span>
+                    <span class="rl-meta">
+                        <b th:text="${a.nickname}">罗锦涛</b>
+                        <small th:text="${a.username} + ' · 上次 ' + ${a.time}">student01 · 上次</small>
+                    </span>
+                </button>
+            </div>
+            <div class="rl-foot">点击账号自动填入，30 天内免重复输入；密码仍需本人输入</div>
+        </div>
+
+        <div class="auth-foot">
+            还没有账号？<a th:href="@{/register}">立即注册</a>
+        </div>
+
+        <div class="alert alert-info" style="margin-top:18px;margin-bottom:0">
+            演示账号：student01 / 123456（已实名）<br>
+            管理员：admin / admin123（登录后自动进入后台）
+        </div>
+    </div>
+</div>
+
+<script>
+    /* 最近登录：点击某条记录就把账号填进输入框，键盘焦点跳到密码 */
+    (function () {
+        var name = document.getElementById('loginUsername');
+        var pwd = document.getElementById('loginPassword');
+        var chips = document.querySelectorAll('.rl-chip');
+        Array.prototype.forEach.call(chips, function (chip) {
+            chip.addEventListener('click', function () {
+                if (!name) return;
+                name.value = chip.getAttribute('data-user') || '';
+                Array.prototype.forEach.call(chips, function (c) { c.classList.remove('on'); });
+                chip.classList.add('on');
+                name.style.transform = 'scale(1.02)';
+                setTimeout(function () { name.style.transform = ''; }, 220);
+                if (pwd) { pwd.focus(); }
+            });
+        });
+        // 已经有回填账号时，直接把光标放到密码框，少点一次
+        if (name && name.value && pwd) {
+            pwd.focus();
+        }
+    })();
+</script>
+</body>
+</html>

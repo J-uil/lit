@@ -8,6 +8,10 @@
     <div th:replace="~{fragments/admin :: top('实名认证审核', '核对学生身份，决定是否开放接单权限')}"></div>
 
     <div class="content">
+        <div class="alert alert-warn" th:if="${!faceConfigured}">
+            当前人脸核验引擎：<b th:text="${faceProvider}">演示模式</b>。演示结果不作为认证依据，请结合学生证照片人工确认。
+        </div>
+
         <div class="status-tabs">
             <a th:href="@{/admin/auths}" th:classappend="${status == null} ? 'on'">全部</a>
             <a th:href="@{/admin/auths(status='PENDING')}"
@@ -23,13 +27,17 @@
         <div th:each="a : ${list}" class="auth-row">
             <div>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-                    <span class="avatar" th:text="${a.user.avatarText}">A</span>
+                    <span class="avatar" th:if="${a.user.avatar != null and !a.user.avatar.isEmpty()}"><img th:src="${a.user.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${a.user.avatar != null and !a.user.avatar.isEmpty()}" th:text="${a.user.avatarText}">A</span>
                     <div>
                         <strong th:text="${a.user.displayName}">同学</strong>
                         <div style="color:#98a2b3;font-size:11.5px"
                              th:text="'@' + ${a.user.username} + ' · 信用 ' + ${a.user.creditScore} + ' 分'">账号</div>
                     </div>
                     <span class="chip" th:classappend="'chip-' + ${a.status.color}" th:text="${a.status.label}">待审核</span>
+                    <span class="chip" th:if="${a.user.genderVerified}"
+                          th:classappend="${a.user.genderVerifiedColor}"
+                          th:text="${a.user.genderVerifiedLabel}">性别已认证</span>
                     <span style="margin-left:auto;color:#98a2b3;font-size:12px" th:text="'提交 ' + ${a.submitText}">时间</span>
                 </div>
 
@@ -38,15 +46,37 @@
                     <div><span>身份证号</span><br><b th:text="${a.maskedIdCard}">脱敏</b></div>
                     <div><span>学号</span><br><b th:text="${a.studentNo}">20230101</b></div>
                     <div><span>院系</span><br><b th:text="${a.college != null ? a.college : '—'}">计算机学院</b></div>
+                    <div><span>人脸核验</span><br>
+                        <span class="chip" th:classappend="${a.faceStatusColor}"
+                              th:text="${a.faceStatusLabel}">未核验</span></div>
+                    <div><span>人脸相似度</span><br><b th:text="${a.faceSimilarityText}">—</b></div>
+                    <div><span>AI 预测性别</span><br>
+                        <b th:text="${a.faceGenderLabel + '（' + a.faceGenderScoreText + '）'}">—</b></div>
+                    <div><span>管理员确认</span><br>
+                        <b th:text="${a.confirmedGender != null ? a.confirmedGender.label : '待确认'}">待确认</b></div>
                 </div>
+                <div th:if="${a.faceDetail != null}" class="hint" style="margin:8px 0 0"
+                     th:text="'核验说明：' + ${a.faceDetail}">核验说明</div>
 
                 <div th:if="${a.rejectReason != null}" class="alert alert-err" style="margin:10px 0 0">
                     驳回原因：<span th:text="${a.rejectReason}">原因</span>
                 </div>
 
                 <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center">
-                    <form th:action="@{/admin/auths/{id}/approve(id=${a.id})}" method="post" style="margin:0"
+                    <form th:action="@{/admin/auths/{id}/approve(id=${a.id})}" method="post"
+                          style="display:flex;gap:8px;align-items:center;margin:0;flex-wrap:wrap"
                           th:if="${a.status.name() != 'APPROVED'}">
+                        <span style="font-size:12px;color:#667085">确认性别：</span>
+                        <label style="font-size:12.5px;cursor:pointer">
+                            <input type="radio" name="confirmedGender" value="MALE" required
+                                   th:checked="${a.faceGender != null and a.faceGender.name() == 'MALE'
+                                                or (a.faceGender == null and a.user.gender != null and a.user.gender.name() == 'MALE')}"> 男
+                        </label>
+                        <label style="font-size:12.5px;cursor:pointer">
+                            <input type="radio" name="confirmedGender" value="FEMALE"
+                                   th:checked="${a.faceGender != null and a.faceGender.name() == 'FEMALE'
+                                                or (a.faceGender == null and a.user.gender != null and a.user.gender.name() == 'FEMALE')}"> 女
+                        </label>
                         <button class="btn btn-success btn-sm" type="submit">审核通过</button>
                     </form>
                     <form th:action="@{/admin/auths/{id}/reject(id=${a.id})}" method="post"
@@ -59,15 +89,27 @@
                 </div>
             </div>
 
-            <div>
-                <a th:if="${a.cardImage != null}" th:href="${a.cardImage}" target="_blank">
-                    <img class="proof-img" th:src="${a.cardImage}" alt="学生证照片">
-                </a>
-                <div class="proof-img" th:unless="${a.cardImage != null}"
-                     style="display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:13px;background:#f5f7fb">
-                    未上传照片
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+                <div>
+                    <a th:if="${a.cardImage != null}" th:href="${a.cardImage}" target="_blank">
+                        <img class="proof-img" th:src="${a.cardImage}" alt="学生证照片">
+                    </a>
+                    <div class="proof-img" th:unless="${a.cardImage != null}"
+                         style="display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:13px;background:#f5f7fb">
+                        未上传照片
+                    </div>
+                    <div style="color:#98a2b3;font-size:11.5px;margin-top:6px;text-align:center">学生证（点击看大图）</div>
                 </div>
-                <div style="color:#98a2b3;font-size:11.5px;margin-top:6px;text-align:center">点击可查看大图</div>
+                <div>
+                    <a th:if="${a.faceImage != null}" th:href="${a.faceImage}" target="_blank">
+                        <img class="proof-img" th:src="${a.faceImage}" alt="本人自拍">
+                    </a>
+                    <div class="proof-img" th:unless="${a.faceImage != null}"
+                         style="display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:13px;background:#f5f7fb">
+                        未上传自拍
+                    </div>
+                    <div style="color:#98a2b3;font-size:11.5px;margin-top:6px;text-align:center">本人自拍（点击看大图）</div>
+                </div>
             </div>
         </div>
 
@@ -76,3 +118,4 @@
 </div>
 </body>
 </html>
+

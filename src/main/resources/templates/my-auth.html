@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('实名认证')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('my')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>实名认证</h1>
+            <p>认证通过后才能发布需求与接单，资料仅管理员可见</p>
+        </div>
+        <span class="chip" th:classappend="${verified} ? 'chip-green' : 'chip-orange'"
+              th:text="${verified ? '已通过认证' : '待认证'}">待认证</span>
+    </div>
+
+    <!-- 流程 -->
+    <div class="card" style="margin-bottom:16px">
+        <div class="card-body tight" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:#4b5563">
+            <span>① 提交资料 + 本人自拍</span><span style="color:#cbd5e1">→</span>
+            <span>② 人脸核验 + 性别预测</span><span style="color:#cbd5e1">→</span>
+            <span>③ 管理员人工确认</span><span style="color:#cbd5e1">→</span>
+            <span>④ 获得发布 / 接单资格</span>
+            <span style="margin-left:auto;color:#8a94a6">当前信用分 <b th:text="${credit}">100</b> 分</span>
+        </div>
+    </div>
+
+    <div class="alert alert-ok" th:if="${verified}">
+        实名认证已通过，你可以正常发布需求与接单。如需修改资料请联系管理员。
+    </div>
+    <div class="alert alert-ok" th:if="${param.submitted != null}">资料已提交，请等待管理员审核（一般 1 个工作日内）。</div>
+    <div class="alert alert-warn" th:if="${!verified and auth != null and auth.status.name() == 'PENDING'}">
+        资料审核中，请耐心等待。审核通过前暂时不能接单。
+    </div>
+    <div class="alert alert-err" th:if="${auth != null and auth.status.name() == 'REJECTED'}">
+        认证被驳回：<b th:text="${auth.rejectReason}">原因</b>。请修改后重新提交。
+    </div>
+    <div class="alert alert-warn" th:if="${!faceConfigured}">
+        当前人脸核验为<b>演示模式</b>（未配置百度智能云密钥），性别与相似度仅用于流程演示，最终认证以管理员人工审核为准。
+    </div>
+
+    <div class="detail-grid">
+        <div class="card">
+            <div class="card-head">
+                <h3>认证资料</h3>
+                <span class="sub" th:if="${auth != null}" th:text="'上次提交：' + ${auth.submitText}">提交时间</span>
+            </div>
+            <div class="card-body">
+                <div th:if="${verified and auth != null}" style="margin-bottom:16px;padding:14px;background:#f8fbff;border-radius:10px">
+                    <div style="font-weight:700;margin-bottom:8px">已认证信息</div>
+                    <div class="detail-meta" style="padding:0;grid-template-columns:1fr 1fr">
+                        <div><span>真实姓名</span><b th:text="${auth.maskedRealName}">罗**</b></div>
+                        <div><span>身份证号</span><b th:text="${auth.maskedIdCard}">5303**********1234</b></div>
+                        <div><span>学号</span><b th:text="${auth.studentNo}">20230101</b></div>
+                        <div><span>院系</span><b th:text="${auth.college != null ? auth.college : '—'}">计算机学院</b></div>
+                    </div>
+                </div>
+
+                <div th:if="${auth != null and auth.hasFaceCheck()}" style="margin-bottom:16px;padding:14px;background:#fbfaff;border:1px solid #e8e4ff;border-radius:10px">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                        <b>人脸核验结果</b>
+                        <span class="chip" th:classappend="${auth.faceStatusColor}" th:text="${auth.faceStatusLabel}">演示结果</span>
+                    </div>
+                    <div class="detail-meta" style="padding:0;grid-template-columns:1fr 1fr">
+                        <div><span>人脸相似度</span><b th:text="${auth.faceSimilarityText}">—</b></div>
+                        <div><span>AI 预测性别</span>
+                            <b th:text="${auth.faceGenderLabel + '（' + auth.faceGenderScoreText + '）'}">—</b></div>
+                        <div><span>识别引擎</span><b th:text="${auth.faceProvider != null ? auth.faceProvider : '—'}">—</b></div>
+                        <div><span>管理员确认性别</span>
+                            <b th:text="${auth.confirmedGender != null ? auth.confirmedGender.label : '待确认'}">待确认</b></div>
+                    </div>
+                    <div class="hint" style="margin:8px 0 0" th:if="${auth.faceDetail != null}"
+                         th:text="${auth.faceDetail}">说明</div>
+                    <div class="hint" style="margin:6px 0 0">
+                        AI 预测只作为参考，不会自动写入你的性别；管理员审核通过时才会确认性别认证。
+                    </div>
+                </div>
+
+                <form th:action="@{/my/auth}" method="post" enctype="multipart/form-data" th:if="${!verified}">
+                    <div class="field-row">
+                        <div class="field">
+                            <label>真实姓名 <span class="req">*</span></label>
+                            <input type="text" name="realName" th:value="${auth != null ? auth.realName : ''}" placeholder="与身份证一致" required>
+                        </div>
+                        <div class="field">
+                            <label>身份证号 <span class="req">*</span></label>
+                            <input type="text" name="idCard" th:value="${auth != null ? auth.idCard : ''}" placeholder="18 位身份证号" required>
+                        </div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field">
+                            <label>学号 <span class="req">*</span></label>
+                            <input type="text" name="studentNo" th:value="${auth != null ? auth.studentNo : ''}" placeholder="如 20230101" required>
+                        </div>
+                        <div class="field">
+                            <label>院系 / 班级</label>
+                            <input type="text" name="college" th:value="${auth != null ? auth.college : ''}" placeholder="如 计算机学院 计科 2301">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>学生证 / 校园卡照片 <span class="req">*</span></label>
+                        <input type="file" name="cardImage" accept="image/*" required
+                               style="padding:8px;border:1px dashed #cbd5e1;border-radius:9px;background:#fbfcff">
+                        <div class="hint">请拍摄含姓名、学号、学校的页面，照片不超过 5MB，仅管理员可见。</div>
+                    </div>
+                    <div class="field">
+                        <label>本人自拍照片 <span class="req">*</span></label>
+                        <input type="file" name="faceImage" accept="image/*" required
+                               style="padding:8px;border:1px dashed #cbd5e1;border-radius:9px;background:#fbfcff">
+                        <div class="hint">请正脸、免遮挡、光线充足拍摄，用于与学生证照片做人脸比对及性别预测，照片不超过 5MB。</div>
+                    </div>
+                    <button class="btn btn-primary" type="submit" th:text="${auth != null ? '重新提交认证' : '提交认证'}">提交认证</button>
+                </form>
+            </div>
+        </div>
+
+        <aside class="detail-main" style="gap:14px">
+            <div class="card">
+                <div class="card-head"><h3>认证能带来什么</h3></div>
+                <div class="card-body">
+                    <ul class="tip-list">
+                        <li>可以发布需求、接单赚零花钱</li>
+                        <li>对方看到「已实名认证」标识，更容易信任你</li>
+                        <li>发生纠纷时平台可核实身份，保护双方</li>
+                        <li>实名信息脱敏展示，普通用户看不到</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h3>注意事项</h3></div>
+                <div class="card-body" style="font-size:12.5px;color:#4b5563;line-height:2">
+                    1. 一名学生只能认证一个账号<br>
+                    2. 资料造假将永久封禁并记入违约记录<br>
+                    3. 审核不通过请按驳回原因修改<br>
+                    4. AI 性别预测仅为参考，以管理员审核确认为准
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

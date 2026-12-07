@@ -4,6 +4,7 @@ import com.campus.order.common.AuthStatus;
 import com.campus.order.common.OrderStatus;
 import com.campus.order.common.PageUtil;
 import com.campus.order.common.ReportStatus;
+import com.campus.order.common.Role;
 import com.campus.order.common.UserStatus;
 import com.campus.order.config.LoginInterceptor;
 import com.campus.order.entity.Announcement;
@@ -19,6 +20,7 @@ import com.campus.order.repository.RealNameAuthRepository;
 import com.campus.order.repository.UserRepository;
 import com.campus.order.repository.ViolationRepository;
 import com.campus.order.service.AnnouncementService;
+import com.campus.order.service.FaceRecognitionService;
 import com.campus.order.service.OrderService;
 import com.campus.order.service.ReportService;
 import com.campus.order.service.StatsService;
@@ -49,6 +51,7 @@ import java.util.Map;
 public class AdminController {
 
     private final UserService userService;
+    private final FaceRecognitionService faceService;
     private final OrderService orderService;
     private final StatsService statsService;
     private final ReportService reportService;
@@ -136,6 +139,18 @@ public class AdminController {
         return "redirect:/admin/users";
     }
 
+    /** 超级管理员：任命 / 撤销普通管理员（超管自身不可被撤销） */
+    @PostMapping("/admin/users/{id}/admin")
+    public String toggleAdmin(@PathVariable Long id, HttpSession session) {
+        User me = current(session);
+        User target = userRepository.findById(id).orElse(null);
+        if (me != null && me.isSuperAdmin() && target != null && !target.isSuperAdmin()) {
+            target.setRole(target.getRole() == Role.ADMIN ? Role.STUDENT : Role.ADMIN);
+            userRepository.save(target);
+        }
+        return "redirect:/admin/users";
+    }
+
     @PostMapping("/admin/users/{id}/credit")
     public String adjustCredit(@PathVariable Long id,
                                @RequestParam int delta,
@@ -164,12 +179,16 @@ public class AdminController {
         model.addAttribute("status", st);
         model.addAttribute("pendingCount", authRepository.countByStatus(AuthStatus.PENDING));
         model.addAttribute("statusList", List.of(AuthStatus.PENDING, AuthStatus.APPROVED, AuthStatus.REJECTED));
+        model.addAttribute("faceConfigured", faceService.configured());
+        model.addAttribute("faceProvider", faceService.providerName());
         return "admin/auths";
     }
 
     @PostMapping("/admin/auths/{id}/approve")
-    public String approve(@PathVariable Long id, HttpSession session) {
-        userService.approveAuth(id, current(session));
+    public String approve(@PathVariable Long id,
+                          @RequestParam(required = false) String confirmedGender,
+                          HttpSession session) {
+        userService.approveAuth(id, current(session), com.campus.order.common.Gender.parse(confirmedGender));
         return "redirect:/admin/auths?status=PENDING";
     }
 

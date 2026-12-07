@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('个人中心')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('my')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>个人中心</h1>
+            <p>你的信用、订单与评价都在这里</p>
+        </div>
+        <a class="btn btn-ghost" th:href="@{/my/history}">浏览记录</a>
+    </div>
+
+    <div class="alert alert-ok" th:if="${param.updated != null}">资料已更新</div>
+
+    <div class="profile-grid">
+        <!-- 左侧资料卡 -->
+        <div class="card profile-side side-card">
+            <span class="avatar lg" th:if="${me.avatar != null and !me.avatar.isEmpty()}"><img th:src="${me.avatar}" alt=""></span>
+            <span class="avatar lg" th:unless="${me.avatar != null and !me.avatar.isEmpty()}" th:text="${me.avatarText}">A</span>
+            <h3 th:text="${me.displayName}">同学</h3>
+            <div class="muted">
+                @<span th:text="${me.username}">student01</span> ·
+                <span class="chip" th:classappend="${me.genderColor}" th:text="${me.genderSymbol} + ' ' + ${me.genderLabel}">♂ 男</span>
+                <span class="chip" th:classappend="${me.genderVerifiedColor}" th:text="${me.genderVerifiedLabel}">性别未认证</span>
+                <span class="role-tag" th:text="${me.userTypeLabel}">发布者</span>
+                <span th:text="${me.verified ? '已实名认证' : '未实名认证'}">未认证</span>
+            </div>
+            <div style="margin:16px 0 6px;display:flex;justify-content:space-between;font-size:12.5px;color:#4b5563">
+                <span>信用分</span><b th:text="${me.creditScore}">100</b>
+            </div>
+            <div class="credit-bar" style="height:8px"><i th:style="'width:' + ${me.creditScore} + '%'"></i></div>
+            <div class="muted" style="margin-top:6px" th:text="${me.creditLevel}">信用优秀</div>
+
+            <div style="margin-top:18px;text-align:left;font-size:12.5px;color:#4b5563;line-height:2">
+                注册时间：<span th:text="${me.createdText}">—</span><br>
+                平均评分：<span class="stars" th:text="${avgRating}">暂无</span>
+                <span th:text="'（' + ${reviewCount} + ' 条评价）'">（0 条）</span><br>
+                浏览记录：<span th:text="${browseCount}">0</span> 条
+            </div>
+
+            <form th:action="@{/my/profile}" method="post" style="margin-top:18px;text-align:left">
+                <div th:if="${me.profileLocked}" class="cooldown-tip">
+                    🔒 资料处于 <b>15 天冷静期</b>：上次修改于
+                    <span th:text="${me.profileUpdatedText}">2026-12-01</span>，
+                    还剩 <b th:text="${me.profileCooldownLeftDays}">15</b> 天可再次修改
+                    （<span th:text="${me.nextProfileUpdateText}">2026-12-16</span> 之后）。
+                </div>
+                <div th:unless="${me.profileLocked}" class="cooldown-note">
+                    提示：昵称 / 手机号 / 性别修改后需等 <b>15 天</b>才能再次修改，请确认后再保存。
+                </div>
+                <div class="field" style="margin-bottom:10px">
+                    <label style="font-size:12px">昵称</label>
+                    <input type="text" name="nickname" th:value="${me.nickname}" style="height:34px"
+                           th:disabled="${me.profileLocked}">
+                </div>
+                <div class="field" style="margin-bottom:12px">
+                    <label style="font-size:12px">手机号</label>
+                    <input type="tel" name="phone" th:value="${me.phone}" style="height:34px"
+                           th:disabled="${me.profileLocked}">
+                </div>
+                <div class="field" style="margin-bottom:12px">
+                    <label style="font-size:12px">性别</label>
+                    <select name="gender" style="height:34px" th:disabled="${me.profileLocked}">
+                        <option th:each="g : ${genders}" th:value="${g.name()}"
+                                th:text="${g.text}" th:selected="${me.gender != null and me.gender.name() == g.name()}">♂ 男</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary btn-sm btn-block" type="submit"
+                        th:disabled="${me.profileLocked}"
+                        th:text="${me.profileLocked ? '冷静期内暂不可修改' : '保存资料'}">保存资料</button>
+            </form>
+        </div>
+
+        <!-- 右侧 -->
+        <div class="detail-main" style="gap:14px">
+            <div class="stat-grid" style="grid-template-columns:repeat(4,1fr)">
+                <div class="stat-card"><span>我发布的</span><strong th:text="${publishedCount}">0</strong></div>
+                <div class="stat-card"><span>我接的单</span><strong th:text="${acceptedCount}">0</strong></div>
+                <div class="stat-card"><span>信用分</span><strong th:text="${me.creditScore}">100</strong></div>
+                <div class="stat-card"><span>实名状态</span><strong style="font-size:16px"
+                        th:text="${me.verified ? '已认证' : '未认证'}">未认证</strong></div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3>收到的评价</h3>
+                    <span class="sub" th:text="'共 ' + ${reviewCount} + ' 条'">0 条</span>
+                </div>
+                <div class="card-body">
+                    <div class="review-item" th:each="r : ${reviews}">
+                        <div class="head">
+                            <span class="avatar" th:if="${r.fromUser.avatar != null and !r.fromUser.avatar.isEmpty()}"><img th:src="${r.fromUser.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${r.fromUser.avatar != null and !r.fromUser.avatar.isEmpty()}" th:text="${r.fromUser.avatarText}">A</span>
+                            <b th:text="${r.fromUser.displayName}">同学</b>
+                            <span class="stars" th:text="${r.stars}">★★★★★</span>
+                            <span class="tl-time" th:text="${r.createdText}">时间</span>
+                        </div>
+                        <p th:text="${r.content != null ? r.content : '（未填写评价内容）'}">评价内容</p>
+                    </div>
+                    <div class="empty" style="padding:18px" th:if="${reviews.isEmpty()}">还没有收到评价</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <h3>违约记录</h3>
+                    <span class="sub">信用分低于 60 分将限制接单</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="table" th:if="${!violations.isEmpty()}">
+                        <thead>
+                        <tr><th>类型</th><th>说明</th><th>扣分</th><th>时间</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="v : ${violations}">
+                            <td><span class="chip chip-red" th:text="${v.type.label}">逃单</span></td>
+                            <td th:text="${v.reason}">原因</td>
+                            <td style="color:#e5484d;font-weight:700" th:text="${v.deltaText}">-10</td>
+                            <td style="color:#8a94a6;font-size:12.5px" th:text="${v.createdText}">时间</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty" style="padding:18px" th:if="${violations.isEmpty()}">暂无违约记录，保持得很好 👍</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>
+

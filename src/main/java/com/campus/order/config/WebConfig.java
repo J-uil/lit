@@ -40,7 +40,19 @@ public class WebConfig implements WebMvcConfigurer {
                         "/orders/*/confirm",
                         "/orders/*/cancel",
                         "/orders/*/review",
-                        "/orders/*/report"
+                        "/orders/*/report",
+                        "/orders/*/messages",
+                        "/my/support",
+                        "/my/support/**",
+                        "/lobby",
+                        "/lobby/**",
+                        "/moments",
+                        "/moments/**",
+                        "/chat",
+                        "/chat/**",
+                        "/friends/**",
+                        "/u/**",
+                        "/chat/unread"
                 );
     }
 

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('我的订单')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('my')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>我的订单</h1>
+            <p>发布的和我接的订单都在这里，随时可查进度</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn btn-ghost" th:href="@{/my/orders/export}" title="导出我发布的和我接的全部订单，CSV 可Excel打开">⬇ 导出交易明细</a>
+            <a class="btn btn-accent" th:href="@{/orders/new}">＋ 发布需求</a>
+        </div>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat-card"><span>我发布的</span><strong th:text="${publishedCount}">0</strong></div>
+        <div class="stat-card"><span>我接的单</span><strong th:text="${acceptedCount}">0</strong></div>
+        <div class="stat-card"><span>我完成的</span><strong th:text="${completedCount}">0</strong></div>
+        <div class="stat-card"><span>当前信用分</span><strong th:text="${currentUser.creditScore}">100</strong></div>
+    </div>
+
+    <div class="status-tabs" style="margin-top:18px">
+        <a th:href="@{/my/orders(tab='published')}" th:classappend="${tab == 'published'} ? 'on'">我发布的</a>
+        <a th:href="@{/my/orders(tab='accepted')}" th:classappend="${tab == 'accepted'} ? 'on'">我接的单</a>
+    </div>
+
+    <div class="card">
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                <tr>
+                    <th>需求</th>
+                    <th>类型</th>
+                    <th>报酬</th>
+                    <th>状态</th>
+                    <th th:text="${tab == 'accepted' ? '发布者' : '接单者'}">接单者</th>
+                    <th>截止时间</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="o : ${page.content}">
+                    <td>
+                        <a th:href="@{/orders/{id}(id=${o.id})}" style="font-weight:600" th:text="${o.title}">需求</a>
+                        <div style="color:#98a2b3;font-size:11.5px" th:text="${o.orderNo}">订单号</div>
+                    </td>
+                    <td><span class="cat-chip" th:text="${o.category.name}">代拿</span></td>
+                    <td style="color:#ff7a45;font-weight:700" th:text="'¥' + ${#numbers.formatDecimal(o.reward, 1, 2)}">¥5.00</td>
+                    <td><span class="chip" th:classappend="'chip-' + ${o.status.color}" th:text="${o.status.label}">待接单</span></td>
+                    <td>
+                        <th:block th:if="${tab == 'accepted'}">
+                            <span th:text="${o.publisher.displayName}">发布者</span>
+                            <span class="chip" th:if="${o.publisher.genderSet}" th:classappend="${o.publisher.genderColor}"
+                                  th:text="${o.publisher.genderSymbol} + ' ' + ${o.publisher.genderLabel}">♂ 男</span>
+                        </th:block>
+                        <th:block th:if="${tab != 'accepted'}">
+                            <span th:text="${o.accepterName}">接单者</span>
+                            <span class="chip" th:if="${o.accepter != null and o.accepter.genderSet}"
+                                  th:classappend="${o.accepter.genderColor}"
+                                  th:text="${o.accepter.genderSymbol} + ' ' + ${o.accepter.genderLabel}">♀ 女</span>
+                        </th:block>
+                    </td>
+                    <td style="color:#8a94a6;font-size:12.5px" th:text="${o.deadlineText}">截止</td>
+                    <td><a class="btn btn-ghost btn-sm" th:href="@{/orders/{id}(id=${o.id})}">查看</a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty" th:if="${page.content.isEmpty()}">
+            <div class="icon">🗂</div>
+            这里还没有订单
+            <div style="margin-top:12px">
+                <a class="btn btn-primary btn-sm" th:if="${tab == 'accepted'}" th:href="@{/orders}">去接第一单</a>
+                <a class="btn btn-primary btn-sm" th:unless="${tab == 'accepted'}" th:href="@{/orders/new}">发布第一个需求</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="pager" th:if="${page.totalPages > 1}">
+        <a th:if="${page.hasPrevious()}" th:href="@{/my/orders(tab=${tab}, page=${page.number - 1})}">上一页</a>
+        <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+        <a th:each="i : ${pages}" th:href="@{/my/orders(tab=${tab}, page=${i})}"
+           th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+        <a th:if="${page.hasNext()}" th:href="@{/my/orders(tab=${tab}, page=${page.number + 1})}">下一页</a>
+        <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

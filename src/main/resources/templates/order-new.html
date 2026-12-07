@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('发布需求')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('new')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>发布需求</h1>
+            <p>写清楚要做什么、在哪、什么时候要，接单成功率更高</p>
+        </div>
+    </div>
+
+    <div class="alert alert-warn" th:if="${!verified}">
+        你还没有通过实名认证，暂时不能发布需求。
+        <a th:href="@{/my/auth}" style="font-weight:700;color:#2b6cf6;margin-left:6px">立即去认证 ›</a>
+    </div>
+    <div class="alert alert-info" th:if="${verified}">
+        已实名认证，信用分 <b th:text="${myCredit}">100</b> 分。发布后请及时确认接单者提交的完成说明。
+    </div>
+
+    <div class="detail-grid">
+        <form class="card" th:object="${form}" th:action="@{/orders/new}" method="post">
+            <div class="card-head"><h3>需求信息</h3><span class="sub">带 * 为必填</span></div>
+            <div class="card-body">
+                <div class="field">
+                    <label>选择服务类型 <span class="req">*</span></label>
+                    <div class="cat-grid" style="grid-template-columns:repeat(2,1fr)">
+                        <label class="cat-card" th:each="c : ${categories}" style="cursor:pointer">
+                            <span class="cat-icon" th:text="${c.icon}">📦</span>
+                            <div>
+                                <h4>
+                                    <input type="radio" th:field="*{categoryId}" th:value="${c.id}" style="width:auto;margin-right:5px">
+                                    <span th:text="${c.name}">代拿</span>
+                                </h4>
+                                <p th:text="${c.description}">描述</p>
+                            </div>
+                        </label>
+                    </div>
+                    <div class="field-err" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}">请选择类型</div>
+                </div>
+
+                <div class="field">
+                    <label>需求标题 <span class="req">*</span></label>
+                    <input type="text" th:field="*{title}" placeholder="如：帮拿菜鸟驿站快递到 2 栋 301">
+                    <div class="field-err" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">请填写标题</div>
+                </div>
+
+                <div class="field">
+                    <label>需求详情 <span class="req">*</span></label>
+                    <textarea th:field="*{description}" placeholder="取件码、口味、文件要求、联系方式等，写得越清楚越容易被接单"></textarea>
+                    <div class="field-err" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">请填写详情</div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label>取件 / 起点</label>
+                        <input type="text" th:field="*{pickupAddress}" placeholder="如：菜鸟驿站、一食堂二楼">
+                    </div>
+                    <div class="field">
+                        <label>送达 / 终点</label>
+                        <input type="text" th:field="*{deliveryAddress}" placeholder="如：2 栋 301 门口">
+                    </div>
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label>报酬（元） <span class="req">*</span></label>
+                        <input type="number" step="0.01" min="0.01" th:field="*{reward}" placeholder="如 8">
+                        <div class="field-err" th:if="${#fields.hasErrors('reward')}" th:errors="*{reward}">请填写报酬</div>
+                    </div>
+                    <div class="field">
+                        <label>截止时间 <span class="req">*</span></label>
+                        <input type="datetime-local" th:field="*{deadline}">
+                        <div class="field-err" th:if="${#fields.hasErrors('deadline')}" th:errors="*{deadline}">请选择截止时间</div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" type="submit" th:disabled="${!verified}">发布需求</button>
+                <a class="btn btn-ghost" th:href="@{/orders}">先去逛逛</a>
+            </div>
+        </form>
+
+        <aside class="detail-main" style="gap:14px">
+            <div class="card">
+                <div class="card-head"><h3>发布须知</h3></div>
+                <div class="card-body">
+                    <ul class="tip-list">
+                        <li>发布需要实名认证，未认证无法发布。</li>
+                        <li>禁止发布代考、代写论文、刷单、买卖账号等违规需求。</li>
+                        <li>报酬建议参考分类起步价，太低可能没人接单。</li>
+                        <li>被接单后取消会扣 5 分信用分，请确认好再发布。</li>
+                        <li>接单者提交完成 24 小时内请及时确认，否则系统自动确认。</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head"><h3>怎么写更容易被接单</h3></div>
+                <div class="card-body" style="font-size:12.5px;color:#4b5563;line-height:2">
+                    1. 标题写清「做什么 + 送到哪」<br>
+                    2. 详情写清时间、地点、注意事项<br>
+                    3. 报酬留出合理跑腿费<br>
+                    4. 截止时间不要太紧
+                </div>
+            </div>
+        </aside>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

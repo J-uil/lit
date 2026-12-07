@@ -1,0 +1,26 @@
+# ============================================================
+# 离线演示模式（H2 内置数据库）
+# 启动：java -jar campus-order-platform.jar --spring.profiles.active=h2
+# 数据保存在运行目录的 data/ 下（campus.mv.db），无需安装 MySQL
+# ============================================================
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/campus;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+
+# 首次启动会由 DataInitializer 写入演示数据（4 个学生 + 管理员 + 示例订单）
+logging:
+  file:
+    name: logs/campus.log

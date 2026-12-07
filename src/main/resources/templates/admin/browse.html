@@ -28,7 +28,8 @@
                             <tr th:each="h : ${page.content}">
                                 <td>
                                     <div class="mini-user">
-                                        <span class="avatar" th:text="${h.user.avatarText}">A</span>
+                                        <span class="avatar" th:if="${h.user.avatar != null and !h.user.avatar.isEmpty()}"><img th:src="${h.user.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${h.user.avatar != null and !h.user.avatar.isEmpty()}" th:text="${h.user.avatarText}">A</span>
                                         <span><strong th:text="${h.user.displayName}">同学</strong>
                                         <small th:text="'@' + ${h.user.username}">账号</small></span>
                                     </div>
@@ -72,3 +73,4 @@
 </div>
 </body>
 </html>
+

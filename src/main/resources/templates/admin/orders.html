@@ -19,6 +19,8 @@
                                 th:selected="${status != null and status.name() == s.name()}">待接单</option>
                     </select>
                     <button class="btn btn-primary btn-sm" type="submit">查询</button>
+                    <a class="btn btn-ghost btn-sm" th:href="@{/admin/orders/export(kw=${kw}, status=${status == null ? '' : status.name()})}"
+                       title="按当前筛选条件导出全部订单为 CSV，可直接用 Excel 打开">⬇ 导出明细</a>
                 </form>
             </div>
             <div class="body flush">

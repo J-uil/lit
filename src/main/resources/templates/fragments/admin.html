@@ -8,6 +8,8 @@
     <link rel="stylesheet" th:href="@{/css/admin.css}">
     <!-- 后台同样复用全站动效（卡片入场、KPI 数字滚动、按钮涟漪） -->
     <script th:src="@{/js/ui.js}" defer></script>
+    <!-- 全站消息提醒：新消息提示音 + 侧边栏角标（订单沟通 / 客服工作台） -->
+    <script th:src="@{/js/notify.js}" defer></script>
 </head>
 <body class="admin-body">
 
@@ -35,6 +37,21 @@
     <a class="side-link" th:classappend="${active == 'orders'} ? 'active'" th:href="@{/admin/orders}">
         <span class="dot">📋</span> 订单监管
     </a>
+    <a class="side-link" th:classappend="${active == 'chat'} ? 'active'" th:href="@{/admin/chat}">
+        <span class="dot">💬</span> 订单沟通
+    </a>
+    <a class="side-link" th:href="@{/lobby}" target="_blank" rel="noopener">
+        <span class="dot">👥</span> 公共聊天室
+    </a>
+    <a class="side-link" th:classappend="${active == 'chat-search'} ? 'active'" th:href="@{/admin/chat/search}">
+        <span class="dot">🔎</span> 消息检索
+    </a>
+    <a class="side-link" th:classappend="${active == 'chat-alerts'} ? 'active'" th:href="@{/admin/chat/alerts}">
+        <span class="dot">⚠️</span> 敏感词预警
+    </a>
+    <a class="side-link" th:classappend="${active == 'support'} ? 'active'" th:href="@{/admin/support}">
+        <span class="dot">🎧</span> 客服工作台
+    </a>
     <a class="side-link" th:classappend="${active == 'violations'} ? 'active'" th:href="@{/admin/violations}">
         <span class="dot">⚠️</span> 违约记录
     </a>
@@ -61,9 +78,14 @@
     <div class="crumb"><b th:text="${title}">标题</b><span th:text="${sub}">副标题</span></div>
     <div class="spacer"></div>
     <a class="btn btn-ghost btn-sm" th:href="@{/}">返回前台</a>
+    <a class="btn btn-ghost btn-sm export-btn" th:href="@{/admin/export/docx}"
+       title="导出全站数据为 Word 文档，任意电脑可用 Word / WPS 打开">⬇ 导出数据</a>
     <span class="who">
-        <span class="avatar" th:text="${currentUser.avatarText}">A</span>
+        <span class="avatar" th:if="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"><img th:src="${currentUser.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}" th:text="${currentUser.avatarText}">A</span>
         <span th:text="${currentUser.displayName}">管理员</span>
+        <span class="chip" th:if="${currentUser != null and currentUser.superAdmin}"
+              style="background:#ede9fe;color:#6d28d9;margin-left:6px">超级管理员</span>
     </span>
     <form th:action="@{/logout}" method="post" style="margin:0">
         <button class="btn btn-ghost btn-sm" type="submit">退出</button>
@@ -72,3 +94,4 @@
 
 </body>
 </html>
+

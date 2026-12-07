@@ -10,6 +10,7 @@ import com.campus.order.entity.Review;
 import com.campus.order.entity.ServiceOrder;
 import com.campus.order.entity.User;
 import com.campus.order.repository.CategoryRepository;
+import com.campus.order.service.ChatService;
 import com.campus.order.service.OrderService;
 import com.campus.order.service.ReportService;
 import com.campus.order.service.UserService;
@@ -39,6 +40,7 @@ public class OrderController {
     private final OrderService orderService;
     private final UserService userService;
     private final ReportService reportService;
+    private final ChatService chatService;
     private final CategoryRepository categoryRepository;
 
     /** 从 session 取当前用户 */
@@ -133,6 +135,17 @@ public class OrderController {
         boolean canAccept = me != null && !isPublisher && order.getStatus() == OrderStatus.PENDING
                 && me.isVerified() && me.getStatus() != UserStatus.BANNED
                 && me.getCreditScore() != null && me.getCreditScore() >= 60;
+        // 不能接单的原因（仅在已登录、非发布者、订单仍待接单时给出提示）
+        String acceptReason = null;
+        if (me != null && !isPublisher && order.getStatus() == OrderStatus.PENDING) {
+            if (!me.isVerified()) {
+                acceptReason = "你还未完成实名认证，认证通过后才能接单";
+            } else if (me.getStatus() == UserStatus.BANNED) {
+                acceptReason = "账号已被封禁，暂时无法接单，请联系管理员";
+            } else if (me.getCreditScore() == null || me.getCreditScore() < 60) {
+                acceptReason = "信用分低于 60 分，暂时无法接单，请先处理违约记录";
+            }
+        }
         boolean canConfirm = isPublisher && order.getStatus() == OrderStatus.SUBMITTED;
         boolean canSubmit = isAccepter && (order.getStatus() == OrderStatus.ACCEPTED || order.getStatus() == OrderStatus.IN_PROGRESS);
         boolean canStart = isAccepter && order.getStatus() == OrderStatus.ACCEPTED;
@@ -149,12 +162,18 @@ public class OrderController {
         model.addAttribute("isPublisher", isPublisher);
         model.addAttribute("isAccepter", isAccepter);
         model.addAttribute("canAccept", canAccept);
+        model.addAttribute("acceptReason", acceptReason);
         model.addAttribute("canConfirm", canConfirm);
         model.addAttribute("canSubmit", canSubmit);
         model.addAttribute("canStart", canStart);
         model.addAttribute("canCancel", canCancel);
         model.addAttribute("canReview", canReview);
         model.addAttribute("created", created != null);
+        // 订单沟通：买家、卖家、管理员三方都能进同一个聊天室
+        boolean canChat = chatService.canChat(me, order);
+        model.addAttribute("canChat", canChat);
+        model.addAttribute("chatMessages", canChat ? chatService.messages(id) : List.of());
+        model.addAttribute("isAdminViewer", me != null && me.getRole() == com.campus.order.common.Role.ADMIN);
         return "order-detail";
     }
 

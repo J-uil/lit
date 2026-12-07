@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('订单大厅')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('orders')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>订单大厅</h1>
+            <p>共 <b th:text="${page.totalElements}">0</b> 条需求，按发布时间倒序</p>
+        </div>
+        <a class="btn btn-accent" th:href="@{/orders/new}">＋ 发布需求</a>
+    </div>
+
+    <!-- 状态切换 -->
+    <div class="status-tabs">
+        <a th:href="@{/orders(kw=${kw}, categoryId=${categoryId})}"
+           th:classappend="${status == null} ? 'on'">全部</a>
+        <a th:href="@{/orders(kw=${kw}, categoryId=${categoryId}, status='PENDING')}"
+           th:classappend="${status != null and status.name() == 'PENDING'} ? 'on'">待接单</a>
+        <a th:href="@{/orders(kw=${kw}, categoryId=${categoryId}, status='ACCEPTED')}"
+           th:classappend="${status != null and status.name() == 'ACCEPTED'} ? 'on'">已接单</a>
+        <a th:href="@{/orders(kw=${kw}, categoryId=${categoryId}, status='IN_PROGRESS')}"
+           th:classappend="${status != null and status.name() == 'IN_PROGRESS'} ? 'on'">进行中</a>
+        <a th:href="@{/orders(kw=${kw}, categoryId=${categoryId}, status='COMPLETED')}"
+           th:classappend="${status != null and status.name() == 'COMPLETED'} ? 'on'">已完成</a>
+    </div>
+
+    <!-- 筛选 -->
+    <form class="filter-bar" th:action="@{/orders}" method="get">
+        <input type="text" name="kw" th:value="${kw}" placeholder="搜索标题或描述，如：快递、奶茶">
+        <select name="categoryId">
+            <option value="">全部类型</option>
+            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                    th:selected="${categoryId != null and categoryId == c.id}">代拿</option>
+        </select>
+        <select name="status">
+            <option value="" th:selected="${status == null}">全部状态</option>
+            <option th:each="s : ${statusList}" th:value="${s.name()}" th:text="${s.label}"
+                    th:selected="${status != null and status.name() == s.name()}">待接单</option>
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit" style="height:34px">筛选</button>
+        <a class="btn btn-ghost btn-sm" th:href="@{/orders}" style="height:34px">重置</a>
+    </form>
+
+    <div class="order-list" th:if="${!page.content.isEmpty()}">
+        <div class="order-row" th:each="o : ${page.content}">
+            <span class="cat-icon" th:text="${o.category.icon}">📦</span>
+            <div>
+                <h4><a th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.title}">需求标题</a></h4>
+                <div class="meta">
+                    <span class="cat-chip" th:text="${o.category.name}">代拿</span>
+                    <span style="display:inline-flex;align-items:center;gap:6px">
+                        <span class="avatar" style="width:22px;height:22px;font-size:11px"
+                              th:if="${o.publisher.avatar != null and !o.publisher.avatar.isEmpty()}">
+                            <img th:src="${o.publisher.avatar}" alt="">
+                        </span>
+                        <span class="avatar" style="width:22px;height:22px;font-size:11px"
+                              th:unless="${o.publisher.avatar != null and !o.publisher.avatar.isEmpty()}"
+                              th:text="${o.publisher.avatarText}">罗</span>
+                        发布者 <b th:text="${o.publisher.displayName}">罗锦涛</b>
+                        <span class="chip" th:if="${o.publisher.genderSet}" th:classappend="${o.publisher.genderColor}"
+                              th:text="${o.publisher.genderSymbol} + ' ' + ${o.publisher.genderLabel}">♂ 男</span>
+                    </span>
+                    <span th:text="'截止 ' + ${o.deadlineText}">截止</span>
+                    <span th:text="'👁 ' + ${o.viewCount}">浏览</span>
+                </div>
+            </div>
+            <div class="right">
+                <div class="reward" th:text="'¥' + ${#numbers.formatDecimal(o.reward, 1, 2)}">¥5.00</div>
+                <span class="chip" th:classappend="'chip-' + ${o.status.color}" th:text="${o.status.label}">待接单</span>
+            </div>
+            <div class="actions">
+                <a class="btn btn-ghost btn-sm" th:href="@{/orders/{id}(id=${o.id})}">详情</a>
+                <!-- 待接单：可点击进入详情，二次确认后接单 -->
+                <button type="button" th:if="${o.status.name() == 'PENDING'}" class="btn btn-primary btn-sm"
+                        th:onclick="|location.href='@{/orders/{id}(id=${o.id})}'|">接单</button>
+                <!-- 已被接单 / 进行中 / 已完成 / 已超时：置灰，点击不起作用 -->
+                <button type="button" th:unless="${o.status.name() == 'PENDING'}" class="btn btn-primary btn-sm" disabled>接单</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="card empty" th:if="${page.content.isEmpty()}">
+        <div class="icon">🔍</div>
+        没有找到匹配的需求，换个关键词试试
+    </div>
+
+    <!-- 分页 -->
+    <div class="pager" th:if="${page.totalPages > 1}">
+        <a th:if="${page.hasPrevious()}"
+           th:href="@{/orders(page=${page.number - 1}, kw=${kw}, categoryId=${categoryId}, status=${status == null ? '' : status.name()})}">上一页</a>
+        <span class="disabled" th:unless="${page.hasPrevious()}">上一页</span>
+        <a th:each="i : ${pages}"
+           th:href="@{/orders(page=${i}, kw=${kw}, categoryId=${categoryId}, status=${status == null ? '' : status.name()})}"
+           th:classappend="${i == page.number} ? 'on'" th:text="${i + 1}">1</a>
+        <a th:if="${page.hasNext()}"
+           th:href="@{/orders(page=${page.number + 1}, kw=${kw}, categoryId=${categoryId}, status=${status == null ? '' : status.name()})}">下一页</a>
+        <span class="disabled" th:unless="${page.hasNext()}">下一页</span>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

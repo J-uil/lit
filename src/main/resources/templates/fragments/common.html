@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<!-- ============ 页面头部片段（学生端） ============ -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · 校园接单'">校园接单</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <!-- 全站动效脚本（入场、导航滑片、涟漪、数字滚动、视差、分层雪花） -->
+    <script th:src="@{/js/ui.js}" defer></script>
+    <!-- 右下角 AI 助手（问答接口 /api/ai/chat） -->
+    <script th:src="@{/js/ai-assistant.js}" defer></script>
+    <!-- 全站消息提醒：新消息提示音 + 导航角标（订单沟通 / 在线客服 / 聊天室） -->
+    <script th:src="@{/js/notify.js}" defer></script>
+</head>
+<body>
+
+<!-- ============ 顶部导航片段 ============ -->
+<header class="nav" th:fragment="navbar(active)">
+    <div class="container nav-inner">
+        <a class="logo" th:href="@{/}">
+            <span class="logo-mark">校</span>
+            <span>校园接单</span>
+        </a>
+        <nav class="nav-links">
+            <a th:href="@{/}" th:classappend="${active == 'home'} ? 'on'">首页</a>
+            <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'on'">订单大厅</a>
+            <a th:href="@{/orders/new}" th:classappend="${active == 'new'} ? 'on'">发布需求</a>
+            <a th:href="@{/my/orders}" th:classappend="${active == 'my'} ? 'on'">我的订单</a>
+            <a th:if="${currentUser != null}" th:href="@{/my/support}" th:classappend="${active == 'support'} ? 'on'">在线客服</a>
+            <a th:href="@{/my/history}" th:classappend="${active == 'history'} ? 'on'">浏览记录</a>
+            <a th:href="@{/announcements}" th:classappend="${active == 'notice'} ? 'on'">公告</a>
+            <a th:if="${currentUser != null}" th:href="@{/lobby}" th:classappend="${active == 'lobby'} ? 'on'">💬 聊天室</a>
+            <a th:if="${currentUser != null}" th:href="@{/chat}" th:classappend="${active == 'chat'} ? 'on'">👥 私聊</a>
+            <a th:if="${currentUser != null}" th:href="@{/moments}" th:classappend="${active == 'moments'} ? 'on'">📷 随手拍</a>
+            <!-- 管理入口：只有管理员渲染，接单者 / 发布者看不到这一项 -->
+            <a class="nav-admin" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+               th:href="@{/admin/dashboard}">⚙ 后台管理</a>
+        </nav>
+        <div class="nav-right">
+            <th:block th:if="${currentUser != null}">
+                <a class="user-mini" th:href="@{/my/profile}">
+                    <span class="avatar">
+                        <img th:if="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"
+                             th:src="${currentUser.avatar}" alt="头像">
+                        <span th:unless="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"
+                              th:text="${currentUser.avatarText}">A</span>
+                    </span>
+                    <span>
+                        <strong th:text="${currentUser.displayName}">同学</strong>
+                        <small>
+                            <span class="role-tag" th:text="${currentUser.userTypeLabel}">发布者</span>
+                            <span th:text="${currentUser.verified ? '已实名' : '未实名'}">未实名</span>
+                        </small>
+                    </span>
+                </a>
+                <form th:action="@{/logout}" method="post" style="margin:0">
+                    <button class="btn btn-ghost btn-sm" type="submit">退出</button>
+                </form>
+            </th:block>
+            <th:block th:if="${currentUser == null}">
+                <a class="btn btn-ghost btn-sm" th:href="@{/login}">登录</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/register}">注册</a>
+            </th:block>
+        </div>
+    </div>
+</header>
+
+<!-- ============ 全局提示片段 ============ -->
+<div th:fragment="flash" class="container" style="padding-top:16px">
+    <div class="alert alert-ok" th:if="${msg != null}" th:text="${msg}">操作成功</div>
+    <div class="alert alert-err" th:if="${err != null}" th:text="${err}">操作失败</div>
+</div>
+
+<!-- ============ 页脚片段 ============ -->
+<footer class="footer" th:fragment="footer">
+    <div class="container footer-inner">
+        <div>
+            <strong>校园接单服务平台</strong> · 代拿 / 代跑腿 / 代写 / 代处理<br>
+            实名认证 + 全程订单日志，让每一次互助都清清楚楚
+        </div>
+        <div style="text-align:right">
+            Spring Boot 4.1.1 · Java 21 · MySQL 8 · Thymeleaf<br>
+            仅供课程学习与毕业设计演示使用
+        </div>
+    </div>
+
+    <!-- 卡皮巴拉桌面宠物：外层管定位，.capybara-face 管圆形裁剪，.capybara-body 管自带动作
+         （气泡 / 爱心 / 睡觉的 Z 都要能露到圆外面，所以不能再靠外层的 overflow 裁剪） -->
+    <div class="capybara" title="校园接单小助手">
+        <span class="capybara-face">
+            <span class="capybara-body">
+                <img th:src="@{/images/capybara.png}" alt="卡皮巴拉小助手">
+            </span>
+        </span>
+        <span class="capybara-tip">呱！需要帮忙吗？</span>
+        <span class="pet-hearts" aria-hidden="true"></span>
+        <span class="pet-zzz" aria-hidden="true"><i>z</i><i>z</i><i>z</i></span>
+    </div>
+
+    <!-- 四季科技氛围层：透视网格 + 季节光晕 + 扫描光带（纯背景装饰，不拦截点击） -->
+    <div class="season-layer" aria-hidden="true">
+        <span class="sl-grid"></span>
+        <span class="sl-aura sl-aura-a"></span>
+        <span class="sl-aura sl-aura-b"></span>
+        <span class="sl-scan"></span>
+    </div>
+
+    <!-- 四季粒子画布：春花瓣 / 夏雨丝+萤火 / 秋枫叶 / 冬霜雪，另叠加数据节点网络，由 /js/ui.js 驱动 -->
+    <canvas id="snow-canvas"></canvas>
+</footer>
+
+</body>
+</html>

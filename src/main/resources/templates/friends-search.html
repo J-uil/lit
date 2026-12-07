@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('添加好友')}"></head>
+<body class="lobby-page">
+<div class="lobby-bg" id="lobbyBg"></div>
+<header th:replace="~{fragments/common :: navbar('chat')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>➕ 添加好友</h1>
+            <p>按昵称、账号、学号或学院找人，发个申请就能开始私聊</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/chat}" style="margin-left:auto">← 返回私聊</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form class="wx-search" th:action="@{/friends/search}" method="get" style="display:flex;gap:8px;padding:0 0 12px">
+                <input type="text" name="q" th:value="${q}" placeholder="输入昵称 / 账号 / 学号 / 学院" style="flex:1;height:36px;border:1px solid #e2e2e2;border-radius:8px;padding:0 12px">
+                <button class="btn btn-primary" type="submit">搜索</button>
+            </form>
+
+            <div class="friend-grid">
+                <div class="friend-card" th:each="u : ${users}">
+                    <a th:href="@{/u/{id}(id=${u.id})}" class="friend-ava">
+                        <img th:if="${u.avatar != null and !u.avatar.isEmpty()}" th:src="${u.avatar}" alt="">
+                        <span th:if="${u.avatar == null or u.avatar.isEmpty()}" th:text="${u.avatarText}">A</span>
+                    </a>
+                    <div class="friend-main">
+                        <a th:href="@{/u/{id}(id=${u.id})}" class="friend-name" th:text="${u.displayName}">同学</a>
+                        <div class="friend-meta">
+                            <span class="chip" th:classappend="${u.identityColor}" th:text="${u.userTypeLabel}">发布者</span>
+                            <span class="chip chip-gray" th:text="'信誉 ' + ${u.creditScore}">信誉 100</span>
+                            <span class="chip chip-gray" th:if="${u.verified}">已实名</span>
+                        </div>
+                        <div class="hint" th:text="(${colleges[u.id]}) + ' · 加入 ' + ${u.createdText}">学院</div>
+                    </div>
+                    <div class="friend-act">
+                        <a class="btn btn-ghost btn-sm" th:href="@{/u/{id}(id=${u.id})}">主页</a>
+                        <form th:if="${relations[u.id] == 'NONE'}"
+                              th:action="@{/friends/request/{id}(id=${u.id})}" method="post" style="margin:0">
+                            <button class="btn btn-primary btn-sm" type="submit">加好友</button>
+                        </form>
+                        <a class="btn btn-primary btn-sm" th:if="${relations[u.id] == 'FRIEND'}"
+                           th:href="@{/chat(to=${u.id})}">发消息</a>
+                        <span class="chip chip-gray" th:if="${relations[u.id] == 'PENDING_OUT'}">已申请</span>
+                        <form th:if="${relations[u.id] == 'PENDING_IN'}"
+                              th:action="@{/friends/accept/{id}(id=${u.id})}" method="post" style="margin:0">
+                            <button class="btn btn-primary btn-sm" type="submit">同意申请</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="hint" th:if="${users == null or users.isEmpty()}" style="padding:20px 0">
+                    没有找到匹配的同学，换个关键词试试。
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:inline="javascript">
+    (function () {
+        var count = /*[[${bgCount}]]*/ 13;
+        var idx = Math.floor(Math.random() * count) + 1;
+        var el = document.getElementById('lobbyBg');
+        if (el) {
+            el.style.backgroundImage = 'url("/backgrounds/lobby-bg-' + idx + '.jpg")';
+        }
+    })();
+</script>
+</body>
+</html>

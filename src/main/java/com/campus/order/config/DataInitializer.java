@@ -1,10 +1,13 @@
 package com.campus.order.config;
 
 import com.campus.order.common.AuthStatus;
+import com.campus.order.common.FaceCheckStatus;
+import com.campus.order.common.Gender;
 import com.campus.order.common.OrderAction;
 import com.campus.order.common.OrderStatus;
 import com.campus.order.common.ReportStatus;
 import com.campus.order.common.Role;
+import com.campus.order.common.SupportStatus;
 import com.campus.order.common.ViolationType;
 import com.campus.order.entity.*;
 import com.campus.order.repository.*;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 演示数据初始化：首次启动（数据库为空）时自动写入管理员、分类、示例用户与示例订单，
@@ -35,6 +39,11 @@ public class DataInitializer implements CommandLineRunner {
     private final AnnouncementRepository announcementRepository;
     private final ReportRepository reportRepository;
     private final ViolationRepository violationRepository;
+    private final ChatMessageRepository chatMessageRepository;
+    private final SupportConversationRepository supportConversationRepository;
+    private final SupportMessageRepository supportMessageRepository;
+    private final FriendshipRepository friendshipRepository;
+    private final PrivateMessageRepository privateMessageRepository;
     private final PasswordEncoder passwordEncoder;
 
     private int seq = 0;
@@ -42,6 +51,11 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         if (userRepository.count() > 0) {
+            ensureSuperAdmin();   // 老库也要补一个超级管理员账号
+            ensureNamedSuperAdmin("whh123", "12345678", "超管 whh");  // 指定超级管理员
+            ensureAvatars();      // 老库账号也要补头像
+            refreshDemoCards();   // 老库的示例学生证改为按本人信息生成
+            ensureDemoFriends();  // 老库也补几条好友与私聊示例
             return; // 已有数据，不再初始化
         }
 
@@ -52,11 +66,11 @@ public class DataInitializer implements CommandLineRunner {
         Category other = category("OTHER", "代处理", "🛠", "代办手续、代排队、代交材料等", 10);
 
         /* ---------- 2. 用户 ---------- */
-        User admin = user("admin", "admin123", "平台管理员", Role.ADMIN, true, 100);
-        User s1 = user("student01", "123456", "罗锦涛", Role.STUDENT, true, 100);
-        User s2 = user("student02", "123456", "李哲", Role.STUDENT, true, 95);
-        User s3 = user("student03", "123456", "王雨", Role.STUDENT, false, 100);
-        User s4 = user("student04", "123456", "陈晨", Role.STUDENT, true, 90);
+        User admin = user("admin", "admin123", "平台管理员", Role.ADMIN, true, 100, Gender.UNKNOWN);
+        User s1 = user("student01", "123456", "罗锦涛", Role.STUDENT, true, 100, Gender.MALE);
+        User s2 = user("student02", "123456", "李哲", Role.STUDENT, true, 95, Gender.MALE);
+        User s3 = user("student03", "123456", "王雨", Role.STUDENT, false, 100, Gender.FEMALE);
+        User s4 = user("student04", "123456", "陈晨", Role.STUDENT, true, 90, Gender.FEMALE);
 
         /* ---------- 3. 实名认证记录 ---------- */
         auth(s1, "罗锦涛", "530321200403121234", "20230101", "计算机学院", AuthStatus.APPROVED);
@@ -162,6 +176,202 @@ public class DataInitializer implements CommandLineRunner {
         report.setDetail("订单没有写清楚行政楼具体窗口，容易产生纠纷。");
         report.setStatus(ReportStatus.PENDING);
         reportRepository.save(report);
+
+        /* ---------- 9. 订单沟通示例（买家 / 卖家 / 管理员三方） ---------- */
+        chat(o1, s1, "取件码是 8-3-2，两个中通，麻烦送到 2 栋 301 门口，谢谢！", now.minusMinutes(20));
+        chat(o1, s2, "好的，我 20 分钟后到驿站，送到了给你打电话。", now.minusMinutes(16));
+        chat(o1, s1, "可以，辛苦了～", now.minusMinutes(14));
+        chat(o5, s2, "策划书要有流程表和预算，字数 1500 左右，明天中午前给我初稿。", now.minusHours(2));
+        chat(o5, s4, "收到，今晚先出一版目录给你确认。", now.minusHours(1).minusMinutes(40));
+        chat(o5, admin, "提醒：代写仅限活动文案、排版，禁止代考代写论文，双方注意规范。", now.minusHours(1));
+
+        // 敏感词预警示例：命中后只标记，不拦截发送
+        ChatMessage risk = new ChatMessage();
+        risk.setOrder(o2);
+        risk.setSender(s4);
+        risk.setContent("这单我加了微信私下交易，别在平台聊了。");
+        risk.setRiskFlag(true);
+        risk.setHitWords("加微信,私下交易");
+        risk.setCreatedAt(now.minusMinutes(5));
+        chatMessageRepository.save(risk);
+
+        /* ---------- 10. 独立客服会话示例 ---------- */
+        SupportConversation sc = new SupportConversation();
+        sc.setStudent(s3);
+        sc.setTitle("实名认证资料审核咨询");
+        sc.setStatus(SupportStatus.OPEN);
+        sc.setCreatedBy("student03");
+        sc.setCreatedAt(now.minusHours(2));
+        supportConversationRepository.save(sc);
+        supportMessage(sc, s3, "老师您好，我的实名认证还在审核中，学生证照片需要重新拍吗？", now.minusHours(2));
+        supportMessage(sc, admin, "你好，照片上姓名和学号都很清晰，耐心等待审核即可，有结果会通知你。", now.minusHours(2).plusMinutes(8));
+
+        ensureSuperAdmin();
+        ensureNamedSuperAdmin("whh123", "12345678", "超管 whh");
+        ensureAvatars();
+        refreshDemoCards();
+        ensureDemoFriends();
+    }
+
+    /**
+     * 指定账号升级为超级管理员（不存在就按给定密码创建）。
+     * 已存在时只补角色标记，不会重置密码，避免覆盖用户自己改过的密码。
+     */
+    private void ensureNamedSuperAdmin(String username, String rawPwd, String nickname) {
+        User u = userRepository.findByUsername(username).orElse(null);
+        if (u == null) {
+            u = new User();
+            u.setUsername(username);
+            u.setPassword(passwordEncoder.encode(rawPwd));
+            u.setNickname(nickname);
+            u.setPhone("13800000088");
+            u.setRole(Role.ADMIN);
+            u.setSuperAdmin(true);
+            u.setVerified(true);
+            u.setCreditScore(100);
+            u.setGender(Gender.UNKNOWN);
+            u.setStudentNo("ADMIN-0002");
+            u.setCollege("平台运维");
+            u.setCreatedAt(LocalDateTime.now());
+            userRepository.save(u);
+            return;
+        }
+        boolean dirty = false;
+        if (!u.isSuperAdmin()) {
+            u.setSuperAdmin(true);
+            dirty = true;
+        }
+        if (u.getRole() != Role.ADMIN) {
+            u.setRole(Role.ADMIN);
+            dirty = true;
+        }
+        if (dirty) {
+            userRepository.save(u);
+        }
+    }
+
+    /**
+     * 头像补全：没有头像的账号（接单者 / 发布者 / 管理员）从 6 张图片里随机取一张。
+     * 用账号 id 作随机种子，第一次取到哪张就固定下来，刷新页面不会再变。
+     */
+    private void ensureAvatars() {
+        for (User u : userRepository.findAll()) {
+            String av = u.getAvatar();
+            // 空头像，或路径不是已知有效来源（上传目录 / 默认头像 / 外链）时，统一补一张默认头像
+            boolean valid = av != null && !av.isBlank()
+                    && (av.startsWith("/uploads/") || av.startsWith("/avatars/") || av.startsWith("http"));
+            if (valid) {
+                continue;
+            }
+            int seed = u.getId() == null ? (u.getUsername() == null ? 0 : u.getUsername().hashCode())
+                    : (int) (u.getId() * 2654435761L % Integer.MAX_VALUE);
+            int n = Math.floorMod(new Random(seed).nextInt(), 6) + 1;
+            u.setAvatar("/avatars/av-" + n + ".png");
+            userRepository.save(u);
+        }
+    }
+
+    /**
+     * 好友与私聊示例：只在还没有任何好友关系时执行一次，
+     * 这样老库升级后也能立刻看到「好友私聊」的效果，而不必自己先加好友。
+     */
+    private void ensureDemoFriends() {
+        if (friendshipRepository.count() > 0) {
+            return;
+        }
+        User s1 = userRepository.findByUsername("student01").orElse(null);
+        User s2 = userRepository.findByUsername("student02").orElse(null);
+        User s3 = userRepository.findByUsername("student03").orElse(null);
+        User s4 = userRepository.findByUsername("student04").orElse(null);
+        if (s1 == null || s2 == null) {
+            return;
+        }
+        friendship(s1, s2, com.campus.order.common.FriendStatus.ACCEPTED);
+        if (s3 != null) {
+            friendship(s1, s3, com.campus.order.common.FriendStatus.ACCEPTED);
+        }
+        // 待处理的好友申请：陈晨 → 罗锦涛，用来演示「同意 / 拒绝」
+        if (s4 != null) {
+            friendship(s4, s1, com.campus.order.common.FriendStatus.PENDING);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        privateMessage(s1, s2, "你好，我是计算机学院的罗锦涛，明天下午那单快递代拿你有空接吗？", now.minusMinutes(52));
+        privateMessage(s2, s1, "可以的，明天下午三点我正好在菜鸟驿站附近。", now.minusMinutes(46));
+        privateMessage(s1, s2, "那太好了，取件码我一会儿发给你，送到 2 栋 301 就行。", now.minusMinutes(38));
+        privateMessage(s2, s1, "收到，到了给你打电话，不打扰你上课。", now.minusMinutes(9));
+        if (s3 != null) {
+            privateMessage(s3, s1, "罗同学，问一下你那个「打印并装订实验报告」的订单还招人吗？", now.minusMinutes(4));
+        }
+    }
+
+    private void friendship(User requester, User addressee, com.campus.order.common.FriendStatus status) {
+        Friendship f = new Friendship();
+        f.setRequester(requester);
+        f.setAddressee(addressee);
+        f.setStatus(status);
+        if (status == com.campus.order.common.FriendStatus.ACCEPTED) {
+            f.setHandledAt(LocalDateTime.now());
+        }
+        friendshipRepository.save(f);
+    }
+
+    private void privateMessage(User from, User to, String content, LocalDateTime time) {
+        PrivateMessage m = new PrivateMessage();
+        m.setSender(from);
+        m.setReceiver(to);
+        m.setContent(content);
+        m.setCreatedAt(time);
+        m.setReadFlag(time.isBefore(LocalDateTime.now().minusMinutes(5)));
+        privateMessageRepository.save(m);
+    }
+
+    /**
+     * 超级管理员账号：拥有全部后台权限，另外可以任命 / 撤销普通管理员。
+     * 老库（已有数据）启动时也会补建，不覆盖已有账号。
+     */
+    private void ensureSuperAdmin() {
+        var exist = userRepository.findByUsername("superadmin");
+        if (exist.isPresent()) {
+            // 老库补标记：确保该账号一定是超级管理员，昵称不与身份标签重复
+            User su = exist.get();
+            boolean dirty = false;
+            if (!su.isSuperAdmin()) {
+                su.setSuperAdmin(true);
+                dirty = true;
+            }
+            if ("超级管理员".equals(su.getNickname())) {
+                su.setNickname("平台超管");
+                dirty = true;
+            }
+            if (dirty) {
+                userRepository.save(su);
+            }
+            return;
+        }
+        User su = user("superadmin", "super123", "平台超管", Role.ADMIN, true, 100, Gender.UNKNOWN);
+        su.setSuperAdmin(true);
+        su.setStudentNo("ADMIN-0001");
+        su.setCollege("平台运维");
+        userRepository.save(su);
+    }
+
+    private void supportMessage(SupportConversation conversation, User sender, String content, LocalDateTime time) {
+        SupportMessage m = new SupportMessage();
+        m.setConversation(conversation);
+        m.setSender(sender);
+        m.setContent(content);
+        m.setCreatedAt(time);
+        supportMessageRepository.save(m);
+    }
+
+    private void chat(ServiceOrder order, User sender, String content, LocalDateTime time) {
+        ChatMessage m = new ChatMessage();
+        m.setOrder(order);
+        m.setSender(sender);
+        m.setContent(content);
+        m.setCreatedAt(time);
+        chatMessageRepository.save(m);
     }
 
     /* ==================== 构造辅助方法 ==================== */
@@ -178,7 +388,8 @@ public class DataInitializer implements CommandLineRunner {
         return categoryRepository.save(c);
     }
 
-    private User user(String username, String rawPwd, String nickname, Role role, boolean verified, int credit) {
+    private User user(String username, String rawPwd, String nickname, Role role, boolean verified, int credit,
+                      Gender gender) {
         User u = new User();
         u.setUsername(username);
         u.setPassword(passwordEncoder.encode(rawPwd));
@@ -187,6 +398,7 @@ public class DataInitializer implements CommandLineRunner {
         u.setRole(role);
         u.setVerified(verified);
         u.setCreditScore(credit);
+        u.setGender(gender);
         u.setCreatedAt(LocalDateTime.now().minusDays(30 - seq));
         return userRepository.save(u);
     }
@@ -198,15 +410,50 @@ public class DataInitializer implements CommandLineRunner {
         a.setIdCard(idCard);
         a.setStudentNo(studentNo);
         a.setCollege(college);
-        // 演示用学生证占位图（上传目录 uploads 已映射为 /uploads/**）
-        a.setCardImage("/uploads/demo-student-card.svg");
+        // 演示用学生证：保存后按本人信息实时生成卡面（姓名/学号/院系跟本人一致）
+        a.setCardImage(null);
         a.setStatus(status);
         a.setSubmitTime(LocalDateTime.now().minusDays(2));
+
+        // 演示人脸核验数据：明确标注为演示结果，不作为真实认证依据
+        Gender predicted = genderFromIdCard(idCard);
+        a.setFaceImage("/uploads/demo-selfie.svg");
+        a.setFaceStatus(FaceCheckStatus.DEMO);
+        a.setFaceSimilarity(92.0);
+        a.setFaceGender(predicted);
+        a.setFaceGenderScore(0.9);
+        a.setFaceProvider("演示模式（初始化数据）");
+        a.setFaceDetail("演示数据，未调用百度智能云");
         if (status == AuthStatus.APPROVED) {
             a.setAuditTime(LocalDateTime.now().minusDays(1));
             a.setAuditor("admin");
+            a.setConfirmedGender(predicted);
+            user.setGenderVerified(true);
+            user.setGenderVerifiedAt(LocalDateTime.now().minusDays(1));
+            userRepository.save(user);
         }
         authRepository.save(a);
+        // 演示卡面按本人姓名/学号/院系实时生成，保证卡上的人就是提交认证的人
+        a.setCardImage("/proof/student-card/" + a.getId() + ".svg");
+        authRepository.save(a);
+    }
+
+    /** 老库平滑升级：把所有人共用的示例学生证换成按本人信息生成的卡面 */
+    private void refreshDemoCards() {
+        for (RealNameAuth a : authRepository.findAll()) {
+            String img = a.getCardImage();
+            if (img == null || img.isBlank() || img.startsWith("/uploads/demo-student-card")) {
+                a.setCardImage("/proof/student-card/" + a.getId() + ".svg");
+                authRepository.save(a);
+            }
+        }
+    }
+
+    private Gender genderFromIdCard(String idCard) {
+        if (idCard == null || !idCard.matches("\\d{17}[0-9Xx]")) {
+            return Gender.UNKNOWN;
+        }
+        return (idCard.charAt(16) - '0') % 2 == 1 ? Gender.MALE : Gender.FEMALE;
     }
 
     private ServiceOrder order(String title, String desc, Category category, User publisher, User accepter,
@@ -265,3 +512,4 @@ public class DataInitializer implements CommandLineRunner {
         announcementRepository.save(a);
     }
 }
+

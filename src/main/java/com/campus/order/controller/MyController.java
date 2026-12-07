@@ -10,6 +10,7 @@ import com.campus.order.repository.BrowseHistoryRepository;
 import com.campus.order.repository.OrderRepository;
 import com.campus.order.repository.ReviewRepository;
 import com.campus.order.repository.ViolationRepository;
+import com.campus.order.service.FaceRecognitionService;
 import com.campus.order.service.OrderService;
 import com.campus.order.service.UploadService;
 import com.campus.order.service.UserService;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -34,6 +36,7 @@ import java.util.List;
 public class MyController {
 
     private final UserService userService;
+    private final FaceRecognitionService faceService;
     private final OrderService orderService;
     private final UploadService uploadService;
     private final OrderRepository orderRepository;
@@ -92,6 +95,8 @@ public class MyController {
         model.addAttribute("auth", auth);
         model.addAttribute("verified", me.isVerified());
         model.addAttribute("credit", me.getCreditScore());
+        model.addAttribute("faceConfigured", faceService.configured());
+        model.addAttribute("faceProvider", faceService.providerName());
         return "my-auth";
     }
 
@@ -101,10 +106,14 @@ public class MyController {
                              @RequestParam String studentNo,
                              @RequestParam(required = false) String college,
                              @RequestParam("cardImage") MultipartFile cardImage,
-                             HttpSession session) {
+                             @RequestParam("faceImage") MultipartFile faceImage,
+                             HttpSession session) throws IOException {
         User me = current(session);
-        String url = uploadService.save(cardImage);
-        userService.submitAuth(me, realName, idCard, studentNo, college, url);
+        // 人脸核验：配置密钥时调用百度，否则演示模式；异常在 FaceService 内部降级为人工复核
+        var faceResult = faceService.verify(cardImage.getBytes(), faceImage.getBytes(), idCard);
+        String cardUrl = uploadService.save(cardImage);
+        String faceUrl = uploadService.save(faceImage);
+        userService.submitAuth(me, realName, idCard, studentNo, college, cardUrl, faceUrl, faceResult);
         return "redirect:/my/auth?submitted=1";
     }
 
@@ -123,19 +132,21 @@ public class MyController {
         model.addAttribute("reviewCount", reviewRepository.countByToUser_Id(me.getId()));
         model.addAttribute("browseCount", browseRepository.countByUser_Id(me.getId()));
         model.addAttribute("auth", userService.getAuth(me.getId()));
+        model.addAttribute("genders", java.util.List.of(com.campus.order.common.Gender.MALE,
+                com.campus.order.common.Gender.FEMALE, com.campus.order.common.Gender.UNKNOWN));
         return "my-profile";
     }
 
     @PostMapping("/my/profile")
     public String updateProfile(@RequestParam(required = false) String nickname,
                                 @RequestParam(required = false) String phone,
+                                @RequestParam(required = false) String gender,
                                 HttpSession session) {
         User me = current(session);
-        if (nickname != null && !nickname.isBlank()) {
-            me.setNickname(nickname.trim());
-        }
-        me.setPhone(phone);
-        userService.updateProfile(me);
+        // 性别：资料页可以选择男 / 女 / 不公开
+        com.campus.order.common.Gender g = com.campus.order.common.Gender.parse(gender);
+        // 15 天冷静期在 UserService 里统一校验，超期抛业务异常由全局处理器提示
+        userService.updateProfile(me, nickname, phone, g);
         return "redirect:/my/profile?updated=1";
     }
 }

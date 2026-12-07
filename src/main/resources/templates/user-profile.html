@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('个人主页')}"></head>
+<body class="lobby-page">
+<div class="lobby-bg" id="lobbyBg"></div>
+<header th:replace="~{fragments/common :: navbar('')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container" th:if="${target != null}">
+    <div class="page-head" style="display:flex;align-items:center;gap:12px">
+        <div>
+            <h1 th:text="'👤 ' + ${target.displayName} + ' 的主页'">个人主页</h1>
+            <p>平台注册用户 · 信誉分与成交记录都来自真实订单</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/chat}" style="margin-left:auto">← 返回私聊</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start">
+        <!-- 左：资料 + 数据 + 评价 -->
+        <div class="profile-col" style="display:flex;flex-direction:column;gap:16px">
+            <div class="card">
+                <div class="card-body profile-hero">
+                    <div class="profile-ava">
+                        <img th:if="${target.avatar != null and !target.avatar.isEmpty()}" th:src="${target.avatar}" alt="">
+                        <span th:if="${target.avatar == null or target.avatar.isEmpty()}" th:text="${target.avatarText}">A</span>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                        <div class="profile-name">
+                            <strong th:text="${target.displayName}">同学</strong>
+                            <span class="chip" th:classappend="${target.identityColor}" th:text="${target.userTypeLabel}">发布者</span>
+                            <span class="chip chip-green" th:if="${target.verified}">已实名</span>
+                            <span class="chip chip-gray" th:unless="${target.verified}">未实名</span>
+                            <span class="chip chip-gray" th:if="${target.genderSet}"
+                                  th:text="${target.genderSymbol} + ' ' + ${target.genderLabel}">♂ 男</span>
+                        </div>
+                        <div class="profile-meta">
+                            <span th:text="'账号：' + ${target.username}">账号</span>
+                            <span th:text="'学院：' + ${collegeText}">学院</span>
+                            <span th:text="'学号：' + ${studentNoText}">学号</span>
+                            <span th:text="'加入：' + ${target.createdText}">加入</span>
+                        </div>
+                        <div class="profile-actions">
+                            <th:block th:if="${isSelf}">
+                                <a class="btn btn-primary btn-sm" th:href="@{/my/profile}">编辑我的资料</a>
+                            </th:block>
+                            <th:block th:unless="${isSelf}">
+                                <a class="btn btn-primary btn-sm" th:if="${canChat}" th:href="@{/chat(to=${target.id})}">💬 发消息</a>
+                                <form th:if="${relation == 'NONE'}" th:action="@{/friends/request/{id}(id=${target.id})}" method="post" style="margin:0">
+                                    <button class="btn btn-primary btn-sm" type="submit">➕ 加为好友</button>
+                                </form>
+                                <form th:if="${relation == 'PENDING_IN'}" th:action="@{/friends/accept/{id}(id=${target.id})}" method="post" style="margin:0">
+                                    <button class="btn btn-primary btn-sm" type="submit">同意好友申请</button>
+                                </form>
+                                <span class="chip chip-gray" th:if="${relation == 'PENDING_OUT'}">已发送申请，等对方同意</span>
+                                <span class="chip chip-green" th:if="${relation == 'FRIEND'}">已是好友</span>
+                                <form th:if="${relation == 'FRIEND'}" th:action="@{/friends/remove/{id}(id=${target.id})}" method="post" style="margin:0"
+                                      onsubmit="return confirm('确定删除这位好友？聊天记录会保留。')">
+                                    <button class="btn btn-ghost btn-sm" type="submit">删除好友</button>
+                                </form>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3>平台数据</h3></div>
+                <div class="card-body">
+                    <div class="stat-grid">
+                        <div class="stat-cell"><b th:text="${publishedCount}">0</b><span>发布需求</span></div>
+                        <div class="stat-cell"><b th:text="${takenCount}">0</b><span>接过订单</span></div>
+                        <div class="stat-cell"><b th:text="${completedCount}">0</b><span>完成订单</span></div>
+                        <div class="stat-cell"><b th:text="${reviewCount}">0</b><span>收到评价</span></div>
+                    </div>
+                    <div class="hint" style="margin-top:12px">
+                        <span th:if="${avgRating != null}" th:text="'综合评分 ' + ${avgRating} + ' 分（共 ' + ${reviewCount} + ' 条评价）'">评分</span>
+                        <span th:if="${avgRating == null}">还没有收到评价，完成第一单后就会有评分</span>
+                        <span th:if="${violationCount > 0}" th:text="' · 违约记录 ' + ${violationCount} + ' 次'">违约</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head"><h3>最近评价</h3></div>
+                <div class="card-body">
+                    <div class="review-row" th:each="r : ${reviews}">
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <b th:text="${r.fromUser.displayName}">评价人</b>
+                            <span class="review-stars" th:text="${r.stars}">★★★★★</span>
+                            <span class="hint" th:text="${r.createdText}">时间</span>
+                        </div>
+                        <p th:text="${r.content != null ? r.content : '这位同学没有留下文字评价'}">评价内容</p>
+                    </div>
+                    <div class="hint" th:if="${reviews == null or reviews.isEmpty()}">暂无评价</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右：信誉分 -->
+        <div class="card credit-card">
+            <div class="card-head"><h3>信誉分</h3></div>
+            <div class="card-body">
+                <div class="credit-num">
+                    <b th:text="${target.creditScore}">100</b><span>/ 100</span>
+                </div>
+                <span class="chip" th:classappend="${target.creditScore >= 90 ? 'chip-green' : (target.creditScore >= 75 ? 'chip-blue' : (target.creditScore >= 60 ? 'chip-orange' : 'chip-red'))}"
+                      th:text="${target.creditLevel}">信用优秀</span>
+                <div class="credit-bar" style="margin-top:14px">
+                    <i th:style="'width:' + ${creditPercent} + '%'"></i>
+                </div>
+                <ul class="credit-rules">
+                    <li>注册初始 100 分，完成订单、收到好评不加分也不扣分</li>
+                    <li>超时未完成、无故取消、被核实违约会扣分</li>
+                    <li>低于 60 分限制接单，需联系管理员申诉恢复</li>
+                    <li>信誉分与实名认证、订单日志一起构成平台信用档案</li>
+                </ul>
+                <div class="hint" th:if="${isSelf}">这是你自己的主页，别人看到的就是这一页。</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<main class="container" th:if="${target == null}">
+    <div class="card" style="margin-top:20px"><div class="card-body">
+        <h3>找不到这位同学</h3>
+        <p class="hint">账号可能已注销，或者链接不对。</p>
+        <a class="btn btn-primary btn-sm" th:href="@{/orders}">去订单大厅</a>
+    </div></div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:inline="javascript">
+    (function () {
+        var count = /*[[${bgCount}]]*/ 13;
+        var idx = Math.floor(Math.random() * count) + 1;
+        var el = document.getElementById('lobbyBg');
+        if (el) {
+            el.style.backgroundImage = 'url("/backgrounds/lobby-bg-' + idx + '.jpg")';
+        }
+    })();
+</script>
+</body>
+</html>

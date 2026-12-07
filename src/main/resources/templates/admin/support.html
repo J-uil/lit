@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/admin :: head('客服工作台')}"></head>
+<body class="admin-body">
+<aside th:replace="~{fragments/admin :: side('support')}"></aside>
+
+<div class="admin-main">
+    <div th:replace="~{fragments/admin :: top('客服工作台', '全局咨询会话，管理员可主动发起与结束')}"></div>
+
+    <div class="content">
+        <div class="card" style="margin-bottom:14px">
+            <div class="card-body tight" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px">
+                <span class="chip chip-orange" th:text="'客服未读 ' + ${unread} + ' 条'">客服未读 0 条</span>
+                <form th:action="@{/admin/support}" method="post"
+                      style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <select name="studentId" required>
+                        <option value="">选择学生</option>
+                        <option th:each="u : ${users}" th:if="${u.role.name() == 'STUDENT'}"
+                                th:value="${u.id}" th:text="${u.displayName + '（' + u.username + '）'}">学生</option>
+                    </select>
+                    <input type="text" name="title" placeholder="咨询主题，如：认证资料咨询" required style="width:220px">
+                    <button class="btn btn-primary btn-sm" type="submit">＋ 发起会话</button>
+                </form>
+                <div style="margin-left:auto;display:flex;gap:8px">
+                    <a class="btn btn-ghost btn-sm" th:href="@{/admin/support}">全部</a>
+                    <a class="btn btn-ghost btn-sm" th:href="@{/admin/support(status='OPEN')}">进行中</a>
+                    <a class="btn btn-ghost btn-sm" th:href="@{/admin/support(status='CLOSED')}">已结束</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-layout">
+            <div class="admin-card">
+                <div class="head"><h3>客服会话</h3></div>
+                <div class="body flush chat-sessions">
+                    <a class="chat-session" th:each="c : ${conversations}"
+                       th:classappend="${conversation != null and conversation.id == c.id} ? 'on'"
+                       th:href="@{/admin/support(id=${c.id})}">
+                        <strong th:text="${c.title}">咨询主题</strong>
+                        <small th:text="${c.student.displayName} + ' · ' + ${c.createdText}">学生 · 时间</small>
+                        <br>
+                        <span class="chip" th:classappend="'chip-' + ${c.statusColor}"
+                              th:text="${c.statusLabel}">进行中</span>
+                    </a>
+                    <div class="empty" th:if="${conversations.isEmpty()}">还没有客服会话，选择学生发起一个吧</div>
+                </div>
+            </div>
+
+            <div class="admin-card" th:if="${conversation != null}">
+                <div class="head">
+                    <h3 th:text="${conversation.title}">咨询主题</h3>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <span class="chip" th:classappend="'chip-' + ${conversation.statusColor}"
+                              th:text="${conversation.statusLabel}">进行中</span>
+                        <form th:action="@{/admin/support/{id}/close(id=${conversation.id})}" method="post"
+                              th:if="${conversation.status.name() == 'OPEN'}">
+                            <button class="btn btn-ghost btn-sm" type="submit">结束会话</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="body">
+                    <div class="hint" style="margin:0 0 10px">
+                        学生 <b th:text="${conversation.student.displayName}">同学</b> ·
+                        发起于 <span th:text="${conversation.createdText}">时间</span> ·
+                        共 <b th:text="${msgCount}">0</b> 条消息
+                    </div>
+                    <div class="chat-box" id="chatBox"
+                         th:attr="data-url=@{/admin/support/{id}/messages(id=${conversation.id})},data-me=${currentUser.id},data-empty='还没有消息，先打个招呼吧'">
+                        <div class="chat-empty" th:if="${messages.isEmpty()}">还没有消息</div>
+                        <div class="chat-msg" th:each="m : ${messages}"
+                             th:classappend="${currentUser != null and m.sender != null and m.sender.id == currentUser.id} ? 'mine' : ''">
+                            <img class="chat-ava" th:if="${m.sender != null and m.sender.avatar != null and !m.sender.avatar.isEmpty()}" th:src="${m.sender.avatar}" alt="">
+                            <span class="chat-ava chat-ava-text" th:if="${m.sender == null or m.sender.avatar == null or m.sender.avatar.isEmpty()}" th:text="${m.sender == null ? '?' : m.sender.avatarText}">A</span>
+                            <div class="chat-main">
+                                <div class="chat-name">
+                                    <b th:text="${m.senderName}">同学</b>
+                                    <span class="chip" th:classappend="${m.senderRoleLabel == '客服'} ? 'chip-purple' : 'chip-blue'"
+                                          th:text="${m.senderRoleLabel}">学生</span>
+                                    <span th:text="${m.sender.genderSymbol}">♂</span>
+                                    <span class="chip chip-red" th:if="${m.riskFlag}" th:text="'敏感词：' + ${m.hitWords}">预警</span>
+                                </div>
+                                <div class="chat-content" th:text="${m.content}">消息内容</div>
+                                <div class="chat-time" th:text="${m.timeText}">12:00</div>
+                            </div>
+                        </div>
+                    </div>
+                    <form class="chat-input" id="chatForm" th:if="${conversation.status.name() == 'OPEN'}">
+                        <span class="chat-emoji" title="表情">🙂</span>
+                        <input type="text" id="chatText" maxlength="500" placeholder="以客服身份回复…">
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <div class="hint" th:if="${conversation.status.name() == 'CLOSED'}">会话已结束，无法继续回复。</div>
+                </div>
+            </div>
+
+            <div class="admin-card" th:if="${conversation == null}">
+                <div class="body"><div class="empty">左侧选择会话或新建一个客服会话</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>
+

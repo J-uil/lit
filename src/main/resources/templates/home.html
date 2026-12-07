@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('首页')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('home')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <!-- 英雄区 -->
+    <section class="hero">
+        <h1>校园里的每件小事，<br>都有人<em>替你跑一趟</em></h1>
+        <p>代拿快递、代跑腿、代写文案、代处理杂事 —— 全部实名认证，接单过程全程留痕，告别逃单扯皮。</p>
+        <form class="hero-search" th:action="@{/orders}" method="get">
+            <input type="text" name="kw" placeholder="搜索你需要的服务，如：取快递、打饭、策划书">
+            <button class="btn btn-primary" type="submit">搜索需求</button>
+        </form>
+        <div class="hero-stats">
+            <div><strong th:text="${totalOrders}">0</strong><span>累计需求</span></div>
+            <div><strong th:text="${pendingOrders}">0</strong><span>正在等接单</span></div>
+            <div><strong th:text="${completedOrders}">0</strong><span>已完成订单</span></div>
+            <div><strong th:text="${verifiedUsers}">0</strong><span>实名认证同学</span></div>
+            <div><strong th:text="${totalViews}">0</strong><span>累计浏览</span></div>
+        </div>
+    </section>
+
+    <div class="alert alert-warn" th:if="${denied}" style="margin-top:16px">
+        该页面仅管理员可访问，已为你返回首页。
+    </div>
+
+    <!-- 公告条 -->
+    <a class="notice-bar" th:if="${announcements != null and !announcements.isEmpty()}"
+       th:href="@{/announcements/{id}(id=${announcements[0].id})}">
+        <span>📢</span>
+        <span th:text="${announcements[0].title}">平台公告</span>
+        <span style="color:#b58140" th:text="${announcements[0].summary}">公告摘要</span>
+        <span style="margin-left:auto;color:#b58140">查看全文 ›</span>
+    </a>
+
+    <!-- 服务分类 -->
+    <div class="section-head">
+        <div>
+            <h2>选择服务类型</h2>
+            <p>四大类校园互助，价格由你定，接单靠抢</p>
+        </div>
+        <a class="more" th:href="@{/orders}">全部需求 ›</a>
+    </div>
+    <div class="cat-grid">
+        <!-- 分类卡片：顶部配图按分类代码映射到 /images/cat-*.jpg -->
+        <a class="cat-card" th:each="c : ${categories}" th:href="@{/orders(categoryId=${c.id})}">
+            <img class="thumb" th:src="@{/images/cat-{code}.jpg(code=${c.code.toLowerCase()})}"
+                 th:alt="${c.name}">
+            <div class="body">
+                <div class="cat-line">
+                    <span class="cat-icon" th:text="${c.icon}">📦</span>
+                    <h4 th:text="${c.name}">代拿</h4>
+                </div>
+                <p th:text="${c.description}">快递代取</p>
+                <div class="from" th:text="'起步 ¥' + ${c.basePrice}">起步 ¥5</div>
+            </div>
+        </a>
+    </div>
+
+    <!-- 最新需求 -->
+    <div class="section-head">
+        <div>
+            <h2>最新待接需求</h2>
+            <p>刚刚发布，手快有手慢无</p>
+        </div>
+        <a class="more" th:href="@{/orders(status='PENDING')}">更多待接单 ›</a>
+    </div>
+
+    <div class="order-grid" th:if="${latestOrders != null and !latestOrders.isEmpty()}">
+        <a class="order-card" th:each="o : ${latestOrders}" th:href="@{/orders/{id}(id=${o.id})}">
+            <div class="top">
+                <span class="cat-chip"><span th:text="${o.category.icon}">📦</span><span th:text="${o.category.name}">代拿</span></span>
+                <span class="chip" th:classappend="'chip-' + ${o.status.color}" th:text="${o.status.label}">待接单</span>
+            </div>
+            <h4 th:text="${o.title}">需求标题</h4>
+            <p class="desc" th:text="${o.description}">需求详情</p>
+            <div class="meta">
+                <span th:text="'⏰ ' + ${o.remainText}">剩余时间</span>
+                <span th:text="'👁 ' + ${o.viewCount} + ' 次浏览'">浏览</span>
+                <span th:text="${o.publisher.displayName}">发布者</span>
+            </div>
+            <div class="bottom">
+                <div class="reward-row">
+                    <span class="reward" th:text="'¥' + ${#numbers.formatDecimal(o.reward, 1, 2)}">¥5.00</span>
+                    <small style="color:#8a94a6;font-weight:400" th:text="'截止 ' + ${o.deadlineText}">截止</small>
+                </div>
+                <span class="btn btn-primary btn-sm">查看并接单</span>
+            </div>
+        </a>
+    </div>
+
+    <div class="card empty" th:if="${latestOrders.isEmpty()}">
+        <div class="icon">🌤</div>
+        暂时没有待接单的需求，去发布一个试试？
+        <div style="margin-top:14px"><a class="btn btn-primary btn-sm" th:href="@{/orders/new}">发布需求</a></div>
+    </div>
+
+    <!-- 三大保障 -->
+    <div class="section-head">
+        <div>
+            <h2>为什么在校园接单发布需求</h2>
+            <p>不是“随便找人帮忙”，而是有记录、可追责的互助</p>
+        </div>
+    </div>
+    <div class="cat-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="cat-card plain">
+            <span class="cat-icon">🪪</span>
+            <div>
+                <h4>实名认证</h4>
+                <p>学生证 + 身份证双重核验，管理员人工审核，杜绝小号恶意接单。</p>
+            </div>
+        </div>
+        <div class="cat-card plain">
+            <span class="cat-icon">🧾</span>
+            <div>
+                <h4>接单透明化</h4>
+                <p>发布、接单、执行、提交、确认，每一步都写入订单日志，双方随时可查。</p>
+            </div>
+        </div>
+        <div class="cat-card plain">
+            <span class="cat-icon">⚖️</span>
+            <div>
+                <h4>反逃单机制</h4>
+                <p>接单后放弃扣 10 分信用分，信用分低于 60 分限制接单，记录永久可查。</p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- 四季动效 HUD：春/夏/秋/冬 手动切换，⟳ 开启 20 秒一轮的四季循环（适合答辩演示） -->
+<div class="season-hud" id="season-hud" aria-label="四季动效切换">
+    <span class="hud-label"><i class="hud-dot"></i>SEASON FX</span>
+    <div class="hud-seasons">
+        <button type="button" data-season="spring" title="春 · 抽芽">春</button>
+        <button type="button" data-season="summer" title="夏 · 流光">夏</button>
+        <button type="button" data-season="autumn" title="秋 · 落叶">秋</button>
+        <button type="button" data-season="winter" title="冬 · 霜雪">冬</button>
+        <button type="button" data-cycle title="每 20 秒自动轮换四季">⟳</button>
+    </div>
+    <span class="hud-state">冬 · 霜雪</span>
+</div>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

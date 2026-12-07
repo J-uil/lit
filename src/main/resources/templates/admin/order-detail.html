@@ -8,7 +8,10 @@
     <div th:replace="~{fragments/admin :: top('订单详情', '含完整操作日志，可强制取消')}"></div>
 
     <div class="content">
-        <div style="margin-bottom:14px"><a class="btn btn-ghost btn-sm" th:href="@{/admin/orders}">← 返回订单列表</a></div>
+        <div style="margin-bottom:14px;display:flex;gap:8px">
+            <a class="btn btn-ghost btn-sm" th:href="@{/admin/orders}">← 返回订单列表</a>
+            <a class="btn btn-primary btn-sm" th:href="@{/admin/chat(orderId=${order.id})}">💬 进入订单沟通</a>
+        </div>
 
         <div class="detail-grid">
             <div class="detail-main">
@@ -24,8 +27,16 @@
                         <span style="color:#8a94a6;font-size:12.5px" th:text="'浏览 ' + ${order.viewCount} + ' 次'">浏览</span>
                     </div>
                     <div class="detail-meta">
-                        <div><span>发布者</span><b th:text="${order.publisher.displayName}">发布者</b></div>
-                        <div><span>接单者</span><b th:text="${order.accepterName}">待接单</b></div>
+                        <div><span>买家 · 发布者</span><b>
+                            <span th:text="${order.publisher.displayName}">发布者</span>
+                            <span class="chip" th:classappend="${order.publisher.genderColor}"
+                                  th:text="${order.publisher.genderSymbol} + ' ' + ${order.publisher.genderLabel}">♂ 男</span>
+                        </b></div>
+                        <div><span>卖家 · 接单者</span><b th:if="${order.accepter != null}">
+                            <span th:text="${order.accepter.displayName}">接单者</span>
+                            <span class="chip" th:classappend="${order.accepter.genderColor}"
+                                  th:text="${order.accepter.genderSymbol} + ' ' + ${order.accepter.genderLabel}">♀ 女</span>
+                        </b><b th:if="${order.accepter == null}" th:text="${order.accepterName}">待接单</b></div>
                         <div><span>取件 / 起点</span><b th:text="${order.pickupAddress != null ? order.pickupAddress : '—'}">—</b></div>
                         <div><span>送达 / 终点</span><b th:text="${order.deliveryAddress != null ? order.deliveryAddress : '—'}">—</b></div>
                         <div><span>截止时间</span><b th:text="${order.deadlineText}">—</b></div>
@@ -76,14 +87,16 @@
                     <div class="card-head"><h3>风险管理</h3></div>
                     <div class="card-body">
                         <div class="party">
-                            <span class="avatar" th:text="${order.publisher.avatarText}">A</span>
+                            <span class="avatar" th:if="${order.publisher.avatar != null and !order.publisher.avatar.isEmpty()}"><img th:src="${order.publisher.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${order.publisher.avatar != null and !order.publisher.avatar.isEmpty()}" th:text="${order.publisher.avatarText}">A</span>
                             <div class="info">
                                 <strong th:text="${order.publisher.displayName} + '（发布者）'">发布者</strong>
                                 <small th:text="'信用 ' + ${order.publisher.creditScore} + ' 分 · ' + (${order.publisher.verified} ? '已实名' : '未实名')">信用</small>
                             </div>
                         </div>
                         <div class="party" th:if="${order.accepter != null}">
-                            <span class="avatar" th:text="${order.accepter.avatarText}">B</span>
+                            <span class="avatar" th:if="${order.accepter.avatar != null and !order.accepter.avatar.isEmpty()}"><img th:src="${order.accepter.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${order.accepter.avatar != null and !order.accepter.avatar.isEmpty()}" th:text="${order.accepter.avatarText}">A</span>
                             <div class="info">
                                 <strong th:text="${order.accepter.displayName} + '（接单者）'">接单者</strong>
                                 <small th:text="'信用 ' + ${order.accepter.creditScore} + ' 分 · ' + (${order.accepter.verified} ? '已实名' : '未实名')">信用</small>
@@ -118,3 +131,4 @@
 </div>
 </body>
 </html>
+

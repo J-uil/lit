@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('聊天室')}"></head>
+<body class="lobby-page">
+<div class="lobby-bg" id="lobbyBg"></div>
+<header th:replace="~{fragments/common :: navbar('lobby')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>💬 公共聊天室</h1>
+            <p>发布者、接单者、管理员、超级管理员同处一个大厅，问问平台规则、找搭子、发通知都行</p>
+        </div>
+        <span class="chip chip-green" th:text="'学生 ' + ${studentCount} + ' 人'">学生 0 人</span>
+        <span class="chip chip-purple" th:text="'管理 ' + ${adminCount} + ' 人'">管理 0 人</span>
+        <a class="btn btn-primary btn-sm" th:href="@{/chat}" style="margin-left:8px">👥 好友私聊</a>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start">
+        <!-- 左：聊天室（占主位） -->
+        <div class="card">
+            <div class="card-head">
+                <h3>大家聊</h3>
+                <span class="chip" th:if="${me != null}" th:classappend="${me.identityColor}"
+                      th:text="${me.identityLabel}">发布者</span>
+            </div>
+            <div class="card-body">
+                <div class="chat-box" id="chatBox" style="height:460px"
+                     th:attr="data-url=@{/lobby/messages},data-me=${me != null ? me.id : ''},data-empty='大厅还很安静，说第一句话吧'">
+                    <div class="chat-empty" th:if="${messages.isEmpty()}">大厅还很安静，说第一句话吧</div>
+                    <div class="chat-msg" th:each="m : ${messages}"
+                         th:classappend="${me != null and m.sender != null and m.sender.id == me.id} ? 'mine' : ''">
+                        <a th:if="${m.sender != null}" class="chat-ava-link" th:href="@{/u/{id}(id=${m.sender.id})}" title="查看主页">
+                            <img class="chat-ava" th:if="${m.sender != null and m.sender.avatar != null and !m.sender.avatar.isEmpty()}" th:src="${m.sender.avatar}" alt="">
+                            <span class="chat-ava chat-ava-text" th:if="${m.sender == null or m.sender.avatar == null or m.sender.avatar.isEmpty()}" th:text="${m.sender == null ? '?' : m.sender.avatarText}">A</span>
+                        </a>
+                        <div class="chat-main">
+                            <div class="chat-name">
+                                <a th:if="${m.sender != null}" th:href="@{/u/{id}(id=${m.sender.id})}" th:text="${m.senderName}">同学</a>
+                                <b th:if="${m.sender == null}" th:text="${m.senderName}">同学</b>
+                                <span class="chip" th:classappend="${m.identityColor}" th:text="${m.identityLabel}">发布者</span>
+                                <span th:text="${m.senderGenderSymbol}">♂</span>
+                            </div>
+                            <div class="chat-content" th:text="${m.content}">消息内容</div>
+                            <div class="chat-time" th:text="${m.timeText}">12:00</div>
+                        </div>
+                    </div>
+                </div>
+                <form class="chat-input" id="chatForm" style="margin-top:10px">
+                    <span class="chat-emoji" title="表情">🙂</span>
+                    <input type="text" id="chatText" maxlength="300" placeholder="发消息…">
+                    <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                </form>
+                <div class="hint" id="chatTip">消息对所有登录用户可见，管理员与超级管理员也会在这里回复。</div>
+            </div>
+        </div>
+
+        <!-- 右：规则与超管操作 -->
+        <div class="card">
+            <div class="card-head"><h3>大厅身份说明</h3></div>
+            <div class="card-body">
+                <div class="chat-legend">
+                    <div><span class="chip chip-purple">超级管理员</span> 任命管理员、清空大厅</div>
+                    <div><span class="chip chip-blue">管理员</span> 处理纠纷、答疑</div>
+                    <div><span class="chip chip-green">发布者</span> 发需求</div>
+                    <div><span class="chip chip-orange">接单者</span> 接单跑腿</div>
+                </div>
+                <p class="hint" style="margin-top:12px">
+                    大厅消息所有登录用户可见，请勿发布手机号、身份证号等隐私信息；具体订单细节请到订单详情页的「订单沟通」里聊。
+                </p>
+                <p class="hint" style="margin-top:8px">
+                    点任意头像可以看对方主页（含信誉分），主页里能加好友、发私聊。
+                </p>
+                <div style="display:flex;gap:8px;margin-top:12px">
+                    <a class="btn btn-primary btn-sm" th:href="@{/friends/search}">➕ 加好友</a>
+                    <a class="btn btn-ghost btn-sm" th:href="@{/chat}">👥 我的私聊</a>
+                </div>
+                <form th:if="${me != null and me.superAdmin}" th:action="@{/lobby/clear}" method="post"
+                      onsubmit="return confirm('确定清空大厅全部消息？此操作不可恢复。')" style="margin-top:10px">
+                    <button class="btn btn-ghost btn-sm" type="submit">🧹 清空大厅（超级管理员）</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:inline="javascript">
+    /* 每次进入聊天室随机换一张照片背景；用 sessionStorage 记住上一次，
+       保证两次进来不会撞成同一张（13 张照片轮着来）。 */
+    (function () {
+        var count = /*[[${bgCount}]]*/ 13;
+        var last = sessionStorage.getItem('campusLobbyBg');
+        var idx = Math.floor(Math.random() * count) + 1;
+        if (count > 1 && String(idx) === last) {
+            idx = idx % count + 1;
+        }
+        sessionStorage.setItem('campusLobbyBg', String(idx));
+        var url = '/backgrounds/lobby-bg-' + idx + '.jpg';
+        var el = document.getElementById('lobbyBg');
+        if (el) {
+            el.style.backgroundImage = 'url("' + url + '")';
+        }
+        // 聊天框内部用同一张照片做底，保证里外一致
+        document.documentElement.style.setProperty('--lobby-bg-url', 'url("' + url + '")');
+    })();
+</script>
+<script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>
+

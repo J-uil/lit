@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('注册')}"></head>
+<body>
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <span class="logo-mark">校</span>
+            <span>校园接单服务平台</span>
+        </div>
+        <h1>创建账号</h1>
+        <p class="sub">注册后请先完成实名认证，才能发布需求或接单</p>
+
+        <div class="alert alert-err" th:if="${err != null}" th:text="${err}">注册失败</div>
+
+        <!-- enctype 必须为 multipart，否则头像文件不会被提交 -->
+        <form th:action="@{/register}" method="post" enctype="multipart/form-data">
+            <!-- 头像上传：圆形预览，选择图片后即时显示 -->
+            <div class="field">
+                <label>头像（选填）</label>
+                <div class="avatar-upload">
+                    <img id="avatarPreview" th:src="@{/images/default-avatar.svg}" alt="头像预览">
+                    <input type="file" name="avatar" id="avatarInput" accept="image/jpeg,image/png,image/webp">
+                </div>
+                <div class="hint">支持 jpg / png / webp，不超过 5MB</div>
+            </div>
+
+            <div class="field">
+                <label>账号 <span class="req">*</span></label>
+                <input type="text" name="username" th:value="${username}" placeholder="4 位以上，字母或数字" required>
+            </div>
+
+            <!-- 平台身份：接单者 / 发布者，二选一必填 -->
+            <div class="field">
+                <label>我的身份 <span class="req">*</span></label>
+                <div class="role-pick">
+                    <label class="role-opt">
+                        <input type="radio" name="userType" value="TAKER"
+                               th:checked="${userType == 'TAKER' or userType == 'taker'}" required>
+                        <span class="role-opt-body">
+                            <strong>接单者</strong>
+                            <small>有空就接单，代拿 / 代跑腿 / 代写 / 代处理都能接</small>
+                        </span>
+                    </label>
+                    <label class="role-opt">
+                        <input type="radio" name="userType" value="PUBLISHER"
+                               th:checked="${userType == null or userType == '' or userType == 'PUBLISHER' or userType == 'publisher'}">
+                        <span class="role-opt-body">
+                            <strong>发布者</strong>
+                            <small>有需求就发单，写明报酬与截止时间，等同学来接</small>
+                        </span>
+                    </label>
+                </div>
+                <div class="hint">身份只决定界面上的称呼与默认入口；发布需求和接单两种操作都开放</div>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label>密码 <span class="req">*</span></label>
+                    <input type="password" name="password" placeholder="至少 6 位" required>
+                </div>
+                <div class="field">
+                    <label>确认密码 <span class="req">*</span></label>
+                    <input type="password" name="password2" placeholder="再次输入密码" required>
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>昵称</label>
+                    <input type="text" name="nickname" th:value="${nickname}" placeholder="同学怎么称呼你">
+                </div>
+                <div class="field">
+                    <label>手机号</label>
+                    <input type="tel" name="phone" th:value="${phone}" placeholder="选填">
+                </div>
+            </div>
+
+            <!-- 性别：选填，只用于订单卡片和聊天里显示买家 / 卖家是谁 -->
+            <div class="field">
+                <label>性别</label>
+                <div class="gender-pick">
+                    <label><input type="radio" name="gender" value="MALE"
+                                  th:checked="${gender == 'MALE'}"> <span>♂ 男</span></label>
+                    <label><input type="radio" name="gender" value="FEMALE"
+                                  th:checked="${gender == 'FEMALE'}"> <span>♀ 女</span></label>
+                    <span class="hint" style="margin:0">选填，展示在买卖双方的订单卡片与聊天消息上</span>
+                </div>
+            </div>
+            <!-- 学号与学院：校园平台必填项 -->
+            <div class="field-row">
+                <div class="field">
+                    <label>学号 <span class="req">*</span></label>
+                    <input type="text" name="studentNo" th:value="${studentNo}" placeholder="如 20230101" required>
+                </div>
+                <div class="field">
+                    <label>学院 <span class="req">*</span></label>
+                    <input type="text" name="college" th:value="${college}" placeholder="如 计算机学院" required>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit" style="height:42px">注 册</button>
+        </form>
+
+        <div class="auth-foot">
+            已有账号？<a th:href="@{/login}">直接登录</a>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 头像本地预览：读取选中的文件，替换预览图 src
+    document.getElementById('avatarInput').addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (!f) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            document.getElementById('avatarPreview').src = e.target.result;
+        };
+        reader.readAsDataURL(f);
+    });
+</script>
+</body>
+</html>

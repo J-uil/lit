@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('好友私聊')}"></head>
+<body class="lobby-page">
+<div class="lobby-bg" id="lobbyBg"></div>
+<header th:replace="~{fragments/common :: navbar('chat')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>👥 好友私聊</h1>
+            <p>加好友后一对一聊天，点头像能看对方的主页与信誉分</p>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px">
+            <a class="btn btn-primary btn-sm" th:href="@{/friends/search}">➕ 添加好友</a>
+            <a class="btn btn-ghost btn-sm" th:href="@{/lobby}">去公共聊天室</a>
+        </div>
+    </div>
+
+    <div class="wx-shell">
+        <!-- 左：会话列表 -->
+        <aside class="wx-side">
+            <div class="wx-side-head">
+                <span>好友 <span class="wx-dot" id="privUnread" style="display:none">0</span></span>
+                <a th:href="@{/friends/search}" title="添加好友">➕</a>
+            </div>
+            <form class="wx-search" th:action="@{/friends/search}" method="get">
+                <input type="text" name="q" placeholder="搜索昵称 / 账号 / 学号" th:value="${q}">
+            </form>
+
+            <!-- 好友申请 -->
+            <div th:if="${pending != null and !pending.isEmpty()}">
+                <div class="wx-side-sec" th:text="'好友申请 ' + ${pending.size()} + ' 条'">好友申请</div>
+                <div class="wx-req" th:each="f : ${pending}">
+                    <img class="chat-ava" th:if="${f.requester.avatar != null and !f.requester.avatar.isEmpty()}" th:src="${f.requester.avatar}" alt="">
+                    <span class="chat-ava chat-ava-text" th:if="${f.requester.avatar == null or f.requester.avatar.isEmpty()}"
+                          th:text="${f.requester.avatarText}">A</span>
+                    <div class="wx-conv-main">
+                        <div class="wx-conv-name" th:text="${f.requester.displayName}">同学</div>
+                        <div class="wx-conv-sub" th:text="${f.requester.userTypeLabel} + ' · 申请加你为好友'">发布者</div>
+                    </div>
+                    <form th:action="@{/friends/accept/{id}(id=${f.requester.id})}" method="post" style="margin:0">
+                        <button class="btn btn-primary btn-sm" type="submit">同意</button>
+                    </form>
+                    <form th:action="@{/friends/reject/{id}(id=${f.requester.id})}" method="post" style="margin:0">
+                        <button class="btn btn-ghost btn-sm" type="submit">拒绝</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="wx-convs">
+                <a class="wx-conv" th:each="c : ${conversations}"
+                   th:href="@{/chat(to=${c.peer.id})}"
+                   th:classappend="${peer != null and peer.id == c.peer.id} ? 'on' : ''">
+                    <img class="chat-ava" th:if="${c.peer.avatar != null and !c.peer.avatar.isEmpty()}" th:src="${c.peer.avatar}" alt="">
+                    <span class="chat-ava chat-ava-text" th:if="${c.peer.avatar == null or c.peer.avatar.isEmpty()}"
+                          th:text="${c.peer.avatarText}">A</span>
+                    <div class="wx-conv-main">
+                        <div class="wx-conv-top">
+                            <span class="wx-conv-name" th:text="${c.peer.displayName}">同学</span>
+                            <span class="wx-conv-time" th:text="${c.timeText}">12:00</span>
+                        </div>
+                        <div class="wx-conv-sub" th:text="${c.preview}">还没有聊过</div>
+                    </div>
+                    <span class="wx-dot" th:if="${c.unread > 0}" th:text="${c.unread > 99 ? '99+' : c.unread}">1</span>
+                </a>
+                <div class="wx-side-sec" th:if="${conversations == null or conversations.isEmpty()}">
+                    还没有好友，点右上角「添加好友」找人吧
+                </div>
+            </div>
+        </aside>
+
+        <!-- 右：聊天窗口 -->
+        <section class="wx-main">
+            <th:block th:if="${peer != null}">
+                <div class="wx-main-head">
+                    <a th:href="@{/u/{id}(id=${peer.id})}" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none">
+                        <img class="chat-ava" th:if="${peer.avatar != null and !peer.avatar.isEmpty()}" th:src="${peer.avatar}" alt="">
+                        <span class="chat-ava chat-ava-text" th:if="${peer.avatar == null or peer.avatar.isEmpty()}"
+                              th:text="${peer.avatarText}">A</span>
+                        <b th:text="${peer.displayName}">同学</b>
+                    </a>
+                    <span class="chip" th:classappend="${peer.identityColor}" th:text="${peer.userTypeLabel}">接单者</span>
+                    <span class="chip chip-gray" th:text="'信誉分 ' + ${peer.creditScore}">信誉分 100</span>
+                    <span class="hint" style="margin-left:auto">
+                        <a th:href="@{/u/{id}(id=${peer.id})}">查看主页 ›</a>
+                    </span>
+                </div>
+                <div class="wx-main-body">
+                    <div class="chat-box" id="chatBox"
+                         th:attr="data-url=@{/chat/{id}/messages(id=${peer.id})},data-me=${me.id},data-empty='打个招呼，约个时间地点吧'">
+                        <div class="chat-empty" th:if="${messages == null or messages.isEmpty()}">打个招呼，约个时间地点吧</div>
+                        <div class="chat-msg" th:each="m : ${messages}"
+                             th:classappend="${m.sender.id == me.id} ? 'mine' : ''">
+                            <a th:href="@{/u/{id}(id=${m.sender.id})}" class="chat-ava-link">
+                                <img class="chat-ava" th:if="${m.sender.avatar != null and !m.sender.avatar.isEmpty()}" th:src="${m.sender.avatar}" alt="">
+                                <span class="chat-ava chat-ava-text" th:if="${m.sender.avatar == null or m.sender.avatar.isEmpty()}"
+                                      th:text="${m.sender.avatarText}">A</span>
+                            </a>
+                            <div class="chat-main">
+                                <div class="chat-name">
+                                    <a th:href="@{/u/{id}(id=${m.sender.id})}" th:text="${m.senderName}">同学</a>
+                                    <span class="chip" th:classappend="${m.sender.identityColor}" th:text="${m.sender.identityLabel}">发布者</span>
+                                    <span th:text="${m.sender.genderSymbol}">♂</span>
+                                </div>
+                                <div class="chat-content" th:text="${m.content}">消息内容</div>
+                                <div class="chat-time" th:text="${m.timeText}">12:00</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form class="chat-input" id="chatForm" th:if="${canChat}">
+                        <span class="chat-emoji" title="表情">🙂</span>
+                        <input type="text" id="chatText" maxlength="300" placeholder="发消息…">
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <div class="chat-input" th:unless="${canChat}" style="justify-content:center;color:#8a8a8a;font-size:13px">
+                        你们还不是好友，先加好友才能私聊
+                        <form th:if="${relation == 'NONE'}" th:action="@{/friends/request/{id}(id=${peer.id})}" method="post" style="margin-left:10px">
+                            <button class="btn btn-primary btn-sm" type="submit">加为好友</button>
+                        </form>
+                        <form th:if="${relation == 'PENDING_IN'}" th:action="@{/friends/accept/{id}(id=${peer.id})}" method="post" style="margin-left:10px">
+                            <button class="btn btn-primary btn-sm" type="submit">同意对方申请</button>
+                        </form>
+                        <span th:if="${relation == 'PENDING_OUT'}" style="margin-left:10px">已发送申请，等对方同意</span>
+                    </div>
+                    <div class="hint" id="chatTip" style="margin-top:8px">
+                        私聊只有你们两个人能看到；对方回复时会有提示音与未读角标。
+                    </div>
+                </div>
+            </th:block>
+            <div class="wx-empty" th:if="${peer == null}">
+                <div style="font-size:34px">💬</div>
+                <div>选择左侧好友开始聊天</div>
+                <a class="btn btn-primary btn-sm" th:href="@{/friends/search}">➕ 添加好友</a>
+                <div class="hint">想在大厅里和大家一起聊，去 <a th:href="@{/lobby}">公共聊天室</a></div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+<script th:inline="javascript">
+    (function () {
+        var count = /*[[${bgCount}]]*/ 13;
+        var last = sessionStorage.getItem('campusLobbyBg');
+        var idx = Math.floor(Math.random() * count) + 1;
+        if (count > 1 && String(idx) === last) {
+            idx = idx % count + 1;
+        }
+        sessionStorage.setItem('campusLobbyBg', String(idx));
+        var url = '/backgrounds/lobby-bg-' + idx + '.jpg';
+        var el = document.getElementById('lobbyBg');
+        if (el) {
+            el.style.backgroundImage = 'url("' + url + '")';
+        }
+        // 聊天框内部用同一张照片做底，保证里外一致
+        document.documentElement.style.setProperty('--lobby-bg-url', 'url("' + url + '")');
+    })();
+
+    /* 「好友」标题上的未读总数：每 6 秒刷一次，切回页面立即刷新 */
+    (function () {
+        var dot = document.getElementById('privUnread');
+        if (!dot) {
+            return;
+        }
+        function paint() {
+            fetch('/chat/unread', {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    var n = d && d.ok ? (d.privateUnread || 0) : 0;
+                    dot.textContent = n > 99 ? '99+' : String(n);
+                    dot.style.display = n > 0 ? '' : 'none';
+                })
+                .catch(function () { });
+        }
+        paint();
+        setInterval(paint, 6000);
+        window.addEventListener('focus', paint);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden) {
+                paint();
+            }
+        });
+    })();
+</script>
+<script th:src="@{/js/chat.js}" defer></script>
+</body>
+</html>

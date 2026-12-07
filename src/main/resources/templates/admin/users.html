@@ -39,16 +39,25 @@
                         <tr th:each="u : ${page.content}">
                             <td>
                                 <div class="mini-user">
-                                    <span class="avatar" th:text="${u.avatarText}">A</span>
+                                    <span class="avatar" th:if="${u.avatar != null and !u.avatar.isEmpty()}"><img th:src="${u.avatar}" alt=""></span>
+            <span class="avatar" th:unless="${u.avatar != null and !u.avatar.isEmpty()}" th:text="${u.avatarText}">A</span>
                                     <span>
                                         <strong th:text="${u.displayName}">同学</strong>
+                                        <span class="chip" th:classappend="${u.genderColor}"
+                                              th:text="${u.genderSymbol} + ' ' + ${u.genderLabel}">♂ 男</span>
                                         <small th:text="'@' + ${u.username} + (${u.phone != null ? ' · ' + u.phone : ''})">账号</small>
                                     </span>
                                 </div>
                             </td>
                             <td>
-                                <span class="chip" th:classappend="${u.role.name() == 'ADMIN'} ? 'chip-purple' : 'chip-blue'"
-                                      th:text="${u.role.label}">学生</span>
+                                <span class="chip" th:classappend="${u.identityColor}"
+                                      th:text="${u.superAdmin ? '超级管理员' : u.role.label}">学生</span>
+                                <form class="inline-form" th:if="${currentUser != null and currentUser.superAdmin and !u.superAdmin}"
+                                      th:action="@{/admin/users/{id}/admin(id=${u.id})}" method="post" style="margin-top:4px">
+                                    <button class="btn btn-ghost btn-sm"
+                                            onclick="return confirm('确定调整该账号的管理员权限？')"
+                                            th:text="${u.role.name() == 'ADMIN' ? '撤销管理员' : '设为管理员'}">设为管理员</button>
+                                </form>
                             </td>
                             <td>
                                 <span class="chip" th:classappend="${u.verified} ? 'chip-green' : 'chip-gray'"
@@ -95,3 +104,4 @@
 </div>
 </body>
 </html>
+

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('浏览记录')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('history')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>我的浏览记录</h1>
+            <p>你查看过的每一个需求都会留在这里，方便回头再决定</p>
+        </div>
+        <a class="btn btn-ghost" th:href="@{/orders}">去订单大厅</a>
+    </div>
+
+    <div class="stat-grid">
+        <div class="stat-card"><span>浏览过的需求</span><strong th:text="${distinctCount}">0</strong></div>
+        <div class="stat-card"><span>累计浏览次数</span><strong th:text="${totalTimes}">0</strong></div>
+        <div class="stat-card"><span>当前信用分</span><strong th:text="${currentUser.creditScore}">100</strong></div>
+        <div class="stat-card"><span>实名状态</span><strong style="font-size:17px"
+                th:text="${currentUser.verified ? '已认证' : '未认证'}">未认证</strong></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+        <div class="card-head">
+            <h3>浏览明细</h3>
+            <span class="sub">同一订单只保留一条，重复查看会累加次数</span>
+        </div>
+        <div class="table-wrap">
+            <table class="table" th:if="${!list.isEmpty()}">
+                <thead>
+                <tr>
+                    <th>需求</th>
+                    <th>类型</th>
+                    <th>当前状态</th>
+                    <th>报酬</th>
+                    <th>浏览次数</th>
+                    <th>最近浏览</th>
+                    <th>操作</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${list}">
+                    <td>
+                        <a th:href="@{/orders/{id}(id=${h.order.id})}" style="font-weight:600"
+                           th:text="${h.order.title}">需求标题</a>
+                        <div style="color:#98a2b3;font-size:11.5px" th:text="${h.order.category.name}">分类</div>
+                    </td>
+                    <td><span class="cat-chip" th:text="${h.order.category.name}">代拿</span></td>
+                    <td><span class="chip" th:classappend="'chip-' + ${h.order.status.color}"
+                              th:text="${h.order.status.label}">待接单</span></td>
+                    <td style="color:#ff7a45;font-weight:700"
+                        th:text="'¥' + ${#numbers.formatDecimal(h.order.reward, 1, 2)}">¥5.00</td>
+                    <td th:text="${h.viewTimes} + ' 次'">1 次</td>
+                    <td style="color:#8a94a6;font-size:12.5px">
+                        <div th:text="${h.agoText}">刚刚</div>
+                        <div style="font-size:11.5px" th:text="${h.viewedText}">时间</div>
+                    </td>
+                    <td>
+                        <a class="btn btn-ghost btn-sm" th:href="@{/orders/{id}(id=${h.order.id})}">再看</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="empty" th:if="${list.isEmpty()}">
+            <div class="icon">👀</div>
+            还没有浏览记录，去订单大厅看看吧
+            <div style="margin-top:12px"><a class="btn btn-primary btn-sm" th:href="@{/orders}">浏览需求</a></div>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

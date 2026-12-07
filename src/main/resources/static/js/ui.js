@@ -168,17 +168,35 @@
         if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
             return;
         }
-        hero.addEventListener('mousemove', function (event) {
-            var rect = hero.getBoundingClientRect();
-            if (!rect.width || !rect.height) {
+        // 鼠标移动只记坐标，背景位置的写入放到 rAF 里，避免每帧触背景重绘
+        var pending = null;
+        var raf = 0;
+        function flush() {
+            raf = 0;
+            if (!pending) {
                 return;
             }
-            var dx = (event.clientX - rect.left) / rect.width - 0.5;
-            var dy = (event.clientY - rect.top) / rect.height - 0.5;
-            hero.style.backgroundPosition =
-                'calc(100% + ' + (dx * 26).toFixed(1) + 'px) calc(50% + ' + (dy * 14).toFixed(1) + 'px)';
-        });
+            var rect = hero.getBoundingClientRect();
+            if (rect.width && rect.height) {
+                var dx = (pending.x - rect.left) / rect.width - 0.5;
+                var dy = (pending.y - rect.top) / rect.height - 0.5;
+                hero.style.backgroundPosition =
+                    'calc(100% + ' + (dx * 26).toFixed(1) + 'px) calc(50% + ' + (dy * 14).toFixed(1) + 'px)';
+            }
+            pending = null;
+        }
+        hero.addEventListener('mousemove', function (event) {
+            pending = {x: event.clientX, y: event.clientY};
+            if (!raf) {
+                raf = window.requestAnimationFrame(flush);
+            }
+        }, {passive: true});
         hero.addEventListener('mouseleave', function () {
+            if (raf) {
+                window.cancelAnimationFrame(raf);
+                raf = 0;
+            }
+            pending = null;
             hero.style.backgroundPosition = '';
         });
     }
@@ -485,10 +503,10 @@
 
         // 每个季节：粒子形态、配色、密度、光点比例
         var PALETTE = {
-            spring: {name: '春 · 抽芽', kind: 'petal', glowMix: 0.24, a: '255, 158, 196', b: '255, 208, 226', glow: '122, 214, 166', net: '126, 198, 168', count: 44},
-            summer: {name: '夏 · 流光', kind: 'rain', glowMix: 0.42, a: '74, 158, 240', b: '176, 228, 255', glow: '104, 244, 220', net: '92, 176, 236', count: 46},
-            autumn: {name: '秋 · 落叶', kind: 'leaf', glowMix: 0.18, a: '244, 162, 88', b: '226, 118, 92', glow: '255, 198, 122', net: '228, 164, 108', count: 38},
-            winter: {name: '冬 · 霜雪', kind: 'snow', glowMix: 0.10, a: '168, 204, 242', b: '222, 240, 255', glow: '196, 226, 255', net: '150, 194, 236', count: 60}
+            spring: {name: '春 · 抽芽', kind: 'petal', glowMix: 0.20, a: '255, 158, 196', b: '255, 208, 226', glow: '122, 214, 166', net: '126, 198, 168', count: 32},
+            summer: {name: '夏 · 流光', kind: 'rain', glowMix: 0.34, a: '74, 158, 240', b: '176, 228, 255', glow: '104, 244, 220', net: '92, 176, 236', count: 34},
+            autumn: {name: '秋 · 落叶', kind: 'leaf', glowMix: 0.15, a: '244, 162, 88', b: '226, 118, 92', glow: '255, 198, 122', net: '228, 164, 108', count: 28},
+            winter: {name: '冬 · 霜雪', kind: 'snow', glowMix: 0.08, a: '168, 204, 242', b: '222, 240, 255', glow: '196, 226, 255', net: '150, 194, 236', count: 42}
         };
 
         function pal(key) {
@@ -589,7 +607,7 @@
         // 数据网络：十几个漂浮节点，只在移动端减少数量
         function buildNodes() {
             nodes = [];
-            var cnt = MOBILE ? 9 : 16;
+            var cnt = MOBILE ? 7 : 11;
             for (var i = 0; i < cnt; i++) {
                 nodes.push({
                     x: Math.random() * W,
@@ -605,7 +623,7 @@
         // 数据流线：几道很淡的竖向光带缓慢下落，像数据在管道里流动
         function buildStreams() {
             streams = [];
-            var cnt = MOBILE ? 5 : 9;
+            var cnt = MOBILE ? 4 : 7;
             for (var i = 0; i < cnt; i++) {
                 streams.push({
                     x: Math.random() * W,
@@ -925,12 +943,12 @@
                 return;
             }
             // 先淡出旧画面再换，避免两套粒子瞬间跳变
-            canvas.style.transition = 'opacity .3s ease';
+            canvas.style.transition = 'opacity .2s ease';
             canvas.style.opacity = '0';
             window.setTimeout(function () {
                 doApply();
                 canvas.style.opacity = '1';
-            }, 280);
+            }, 200);
         }
 
         function toggleCycle(on) {
@@ -1088,21 +1106,39 @@
         var cards = document.querySelectorAll('.cat-card, .order-card');
 
         Array.prototype.forEach.call(cards, function (card) {
-            card.addEventListener('pointermove', function (event) {
-                var rect = card.getBoundingClientRect();
-                if (!rect.width || !rect.height) {
+            // pointermove 只记录目标坐标，样式写入统一放到 rAF 里，避免高频写样式拖帧
+            var pending = null;
+            var raf = 0;
+
+            function flush() {
+                raf = 0;
+                if (!pending) {
                     return;
                 }
-                var px = (event.clientX - rect.left) / rect.width;   // 0 ~ 1
-                var py = (event.clientY - rect.top) / rect.height;
-                // 柔光中心跟着鼠标走
-                card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-                card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-                // 倾斜幅度控制在 ±4° / ±3°，只做“有厚度”的暗示，不做夸张翻转
-                card.style.setProperty('--ty', ((px - 0.5) * 8).toFixed(2) + 'deg');
-                card.style.setProperty('--tx', ((0.5 - py) * 6).toFixed(2) + 'deg');
-            });
+                var rect = card.getBoundingClientRect();
+                if (rect.width && rect.height) {
+                    var px = (pending.x - rect.left) / rect.width;
+                    var py = (pending.y - rect.top) / rect.height;
+                    card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+                    card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+                    card.style.setProperty('--ty', ((px - 0.5) * 8).toFixed(2) + 'deg');
+                    card.style.setProperty('--tx', ((0.5 - py) * 6).toFixed(2) + 'deg');
+                }
+                pending = null;
+            }
+
+            card.addEventListener('pointermove', function (event) {
+                pending = {x: event.clientX, y: event.clientY};
+                if (!raf) {
+                    raf = window.requestAnimationFrame(flush);
+                }
+            }, {passive: true});
             card.addEventListener('pointerleave', function () {
+                if (raf) {
+                    window.cancelAnimationFrame(raf);
+                    raf = 0;
+                }
+                pending = null;
                 card.style.setProperty('--ty', '0deg');
                 card.style.setProperty('--tx', '0deg');
             });
@@ -1140,6 +1176,32 @@
         }, 1600);
     }
 
+    /* ---------------- 11) 图片性能：异步解码 + 信息流大图懒加载 ---------------- */
+    function initImagePerf() {
+        var imgs = document.querySelectorAll('img');
+        Array.prototype.forEach.call(imgs, function (img) {
+            // 不阻塞主线程解码；头像等首屏小图也受益
+            if (!img.decoding) {
+                img.decoding = 'async';
+            }
+            // 信息流 / 卡片里的内容大图懒加载，头像保持即时显示
+            var inFeed = img.closest('.moment-imgs, .order-card, .review-item, .moment-card, .chat-msg');
+            if (inFeed && !img.classList.contains('chat-ava') && !img.classList.contains('moment-ava')) {
+                img.loading = 'lazy';
+            }
+        });
+    }
+
+    /* ---------------- 12) 头像加载失败兜底：隐藏裂图，露出占位底色 ---------------- */
+    function initAvatarFallback() {
+        document.addEventListener('error', function (e) {
+            var t = e.target;
+            if (t && t.tagName === 'IMG') {
+                t.style.display = 'none';
+            }
+        }, true);
+    }
+
     /* ---------------- 启动 ---------------- */
     function boot() {
         try { initReveal(); } catch (e) { }
@@ -1153,6 +1215,8 @@
         try { initScrollFx(); } catch (e) { }
         try { initCardTilt(); } catch (e) { }
         try { initTitleLine(); } catch (e) { }
+        try { initImagePerf(); } catch (e) { }
+        try { initAvatarFallback(); } catch (e) { }
     }
 
     if (document.readyState === 'loading') {
