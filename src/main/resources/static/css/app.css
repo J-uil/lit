@@ -3822,6 +3822,11 @@ textarea:not(:focus):hover {
 
 .rank-meta .dot { color: var(--line); }
 
+.meta-no {
+    font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+    letter-spacing: .3px;
+}
+
 .rank-score {
     flex: 0 0 190px;
     text-align: right;

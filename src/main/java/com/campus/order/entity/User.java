@@ -148,6 +148,18 @@ public class User {
         return name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
     }
 
+    /** 学号脱敏展示：隐藏后三位，保留年级与前序序号；无学号返回空串 */
+    public String getMaskedStudentNo() {
+        String no = studentNo == null ? "" : studentNo.trim();
+        if (no.isEmpty()) {
+            return "";
+        }
+        if (no.length() <= 3) {
+            return "***";
+        }
+        return no.substring(0, no.length() - 3) + "***";
+    }
+
     /** 身份文案：接单者 / 发布者；老数据没填过时兜底显示“未设置” */
     public String getUserTypeLabel() {
         if (superAdmin) {

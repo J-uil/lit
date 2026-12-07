@@ -338,3 +338,56 @@ CREATE TABLE IF NOT EXISTS t_moment_comment (
     CONSTRAINT fk_mc_moment FOREIGN KEY (moment_id) REFERENCES t_moment (id),
     CONSTRAINT fk_mc_author FOREIGN KEY (author_id) REFERENCES t_user (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='随手拍评论';
+
+-- ============================================================
+-- 意向交易模块：商品 + 意向订单
+-- ============================================================
+
+-- 商品表：卖家发布的可售服务/物品
+CREATE TABLE IF NOT EXISTS t_product (
+    id          BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    product_no  VARCHAR(32)   NOT NULL COMMENT '商品编号',
+    title       VARCHAR(60)   NOT NULL COMMENT '标题',
+    description TEXT          NOT NULL COMMENT '描述',
+    price       DECIMAL(10,2) NOT NULL COMMENT '标价（元）',
+    seller_id   BIGINT        NOT NULL COMMENT '卖家',
+    status      VARCHAR(16)   NOT NULL DEFAULT 'ON_SALE' COMMENT 'ON_SALE 在售 / RESERVED 已预留 / OFF_SALE 售出下架',
+    stock       INT           NOT NULL DEFAULT 1 COMMENT '可售数量',
+    created_at  DATETIME(6)   NOT NULL,
+    updated_at  DATETIME(6)   DEFAULT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_product_no (product_no),
+    KEY idx_product_seller (seller_id),
+    KEY idx_product_status (status),
+    CONSTRAINT fk_product_seller FOREIGN KEY (seller_id) REFERENCES t_user (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品表';
+
+-- 意向订单表：买家发起意向 → 卖家确认/拒绝 → 买家确认完成 → 取消
+CREATE TABLE IF NOT EXISTS t_trade_order (
+    id            BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    order_no      VARCHAR(32)   NOT NULL COMMENT '订单编号',
+    buyer_id      BIGINT        NOT NULL COMMENT '买家',
+    seller_id     BIGINT        NOT NULL COMMENT '卖家',
+    product_id    BIGINT        NOT NULL COMMENT '商品',
+    status        VARCHAR(16)   NOT NULL DEFAULT 'INTENT' COMMENT 'INTENT/CONFIRMED/REJECTED/COMPLETED/CANCELLED',
+    message       VARCHAR(200)  DEFAULT NULL COMMENT '买家留言',
+    created_at    DATETIME(6)   NOT NULL,
+    confirmed_at  DATETIME(6)   DEFAULT NULL,
+    rejected_at   DATETIME(6)   DEFAULT NULL,
+    completed_at  DATETIME(6)   DEFAULT NULL,
+    cancelled_at  DATETIME(6)   DEFAULT NULL,
+    cancel_reason VARCHAR(200) DEFAULT NULL COMMENT '取消原因',
+    -- MySQL 8 生成列唯一索引兜底：仅 CONFIRMED 行占用 product_id，
+    -- 同一商品最多一笔确认（预留）订单；NULL 不参与唯一约束，其余状态不冲突。
+    reserved_flag BIGINT GENERATED ALWAYS AS
+        (CASE WHEN status = 'CONFIRMED' THEN product_id ELSE NULL END) VIRTUAL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_trade_order_no (order_no),
+    UNIQUE KEY uk_product_reserved (reserved_flag),
+    KEY idx_trade_buyer (buyer_id),
+    KEY idx_trade_seller (seller_id),
+    KEY idx_trade_product (product_id),
+    CONSTRAINT fk_trade_buyer FOREIGN KEY (buyer_id) REFERENCES t_user (id),
+    CONSTRAINT fk_trade_seller FOREIGN KEY (seller_id) REFERENCES t_user (id),
+    CONSTRAINT fk_trade_product FOREIGN KEY (product_id) REFERENCES t_product (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='意向订单表';

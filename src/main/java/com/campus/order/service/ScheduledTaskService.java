@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 public class ScheduledTaskService {
 
     private final OrderService orderService;
+    private final TradeOrderService tradeOrderService;
 
     @Scheduled(initialDelay = 60000, fixedDelay = 600000)
     public void handleTimeoutAndAutoConfirm() {
@@ -24,5 +25,14 @@ public class ScheduledTaskService {
         if (timeout > 0 || autoConfirm > 0) {
             log.info("定时任务：超时订单 {} 条，自动确认 {} 条", timeout, autoConfirm);
         }
+    }
+
+    /**
+     * 意向订单超时扫描：每 10 分钟（fixedRate 600000ms）一次，
+     * 自动取消超过 48 小时仍未被卖家确认的意向单。
+     */
+    @Scheduled(fixedRate = 600000)
+    public void autoCancelExpiredTradeOrders() {
+        tradeOrderService.autoCancelExpiredIntents();
     }
 }
