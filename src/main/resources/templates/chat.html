@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/common :: head('好友私聊')}"></head>
+<head th:replace="~{fragments/common :: head('聊天')}"></head>
 <body class="lobby-page">
 <div class="lobby-bg" id="lobbyBg"></div>
 <header th:replace="~{fragments/common :: navbar('chat')}"></header>
@@ -9,27 +9,43 @@
 <main class="container">
     <div class="page-head">
         <div>
-            <h1>👥 好友私聊</h1>
-            <p>加好友后一对一聊天，点头像能看对方的主页与信誉分</p>
+            <h1>💬 聊天</h1>
+            <p>群聊和好友私聊都在这里：上面是公共聊天室，下面是一对一好友，点头像能看主页与信誉分</p>
         </div>
-        <div style="margin-left:auto;display:flex;gap:8px">
-            <a class="btn btn-primary btn-sm" th:href="@{/friends/search}">➕ 添加好友</a>
-            <a class="btn btn-ghost btn-sm" th:href="@{/lobby}">去公共聊天室</a>
-        </div>
+        <a class="btn btn-primary btn-sm" th:href="@{/friends/search}" style="margin-left:auto">➕ 添加好友</a>
     </div>
 
     <div class="wx-shell">
-        <!-- 左：会话列表 -->
+        <!-- 左：会话列表（群聊 + 好友私聊，分区独立展示） -->
         <aside class="wx-side">
             <div class="wx-side-head">
-                <span>好友 <span class="wx-dot" id="privUnread" style="display:none">0</span></span>
+                <span>聊天</span>
                 <a th:href="@{/friends/search}" title="添加好友">➕</a>
             </div>
             <form class="wx-search" th:action="@{/friends/search}" method="get">
-                <input type="text" name="q" placeholder="搜索昵称 / 账号 / 学号" th:value="${q}">
+                <input type="text" name="q" placeholder="搜索昵称 / 账号 / 学号">
             </form>
 
-            <!-- 好友申请 -->
+            <!-- ============ 分区一：群聊 ============ -->
+            <div class="wx-side-sec">群聊</div>
+            <a class="wx-conv wx-conv-group" th:href="@{/chat(room='lobby')}"
+               th:classappend="${lobbyMode} ? 'on' : ''">
+                <span class="wx-group-ava">👥</span>
+                <div class="wx-conv-main">
+                    <div class="wx-conv-top">
+                        <span class="wx-conv-name">校园公共聊天室</span>
+                        <span class="wx-conv-time" th:text="${lobbyTime}">12:00</span>
+                    </div>
+                    <div class="wx-conv-sub" th:text="${lobbyPreview}">还没有人发言，来说第一句吧</div>
+                </div>
+                <span class="wx-dot" id="groupUnread" style="display:none">0</span>
+            </a>
+            <div class="wx-group-meta">
+                <span class="chip chip-green" th:text="'学生 ' + ${studentCount} + ' 人'">学生 0 人</span>
+                <span class="chip chip-purple" th:text="'管理 ' + ${adminCount} + ' 人'">管理 0 人</span>
+            </div>
+
+            <!-- ============ 好友申请 ============ -->
             <div th:if="${pending != null and !pending.isEmpty()}">
                 <div class="wx-side-sec" th:text="'好友申请 ' + ${pending.size()} + ' 条'">好友申请</div>
                 <div class="wx-req" th:each="f : ${pending}">
@@ -49,6 +65,11 @@
                 </div>
             </div>
 
+            <!-- ============ 分区二：好友私聊（单个用户） ============ -->
+            <div class="wx-side-sec">
+                好友私聊
+                <span class="wx-dot" id="privUnread" style="display:none">0</span>
+            </div>
             <div class="wx-convs">
                 <a class="wx-conv" th:each="c : ${conversations}"
                    th:href="@{/chat(to=${c.peer.id})}"
@@ -73,7 +94,36 @@
 
         <!-- 右：聊天窗口 -->
         <section class="wx-main">
-            <th:block th:if="${peer != null}">
+            <!-- ============ 群聊窗口 ============ -->
+            <th:block th:if="${lobbyMode}">
+                <div class="wx-main-head">
+                    <span class="wx-group-ava wx-group-ava-sm">👥</span>
+                    <b>校园公共聊天室</b>
+                    <span class="chip chip-green" th:text="'学生 ' + ${studentCount} + ' 人'">学生 0 人</span>
+                    <span class="chip chip-purple" th:text="'管理 ' + ${adminCount} + ' 人'">管理 0 人</span>
+                    <form th:if="${me != null and me.superAdmin}" th:action="@{/lobby/clear}" method="post"
+                          onsubmit="return confirm('确定清空聊天室全部消息？此操作不可恢复。')" style="margin:0 0 0 auto">
+                        <button class="btn btn-ghost btn-sm" type="submit">🧹 清空</button>
+                    </form>
+                </div>
+                <div class="wx-main-body">
+                    <div class="chat-box" id="chatBox"
+                         th:attr="data-url=@{/lobby/messages},data-me=${me.id},data-empty='大厅还很安静，说第一句话吧'">
+                        <div class="chat-empty">大厅还很安静，说第一句话吧</div>
+                    </div>
+                    <form class="chat-input" id="chatForm">
+                        <span class="chat-emoji" title="表情">🙂</span>
+                        <input type="text" id="chatText" maxlength="300" placeholder="发消息…">
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <div class="hint" id="chatTip">
+                        群聊消息对所有登录用户可见，点任意头像可进入对方主页（含信誉分），主页里能加好友、发私聊。
+                    </div>
+                </div>
+            </th:block>
+
+            <!-- ============ 一对一私聊窗口 ============ -->
+            <th:block th:if="${!lobbyMode and peer != null}">
                 <div class="wx-main-head">
                     <a th:href="@{/u/{id}(id=${peer.id})}" style="display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none">
                         <img class="chat-ava" th:if="${peer.avatar != null and !peer.avatar.isEmpty()}" th:src="${peer.avatar}" alt="">
@@ -130,11 +180,13 @@
                     </div>
                 </div>
             </th:block>
-            <div class="wx-empty" th:if="${peer == null}">
+
+            <!-- ============ 空态 ============ -->
+            <div class="wx-empty" th:if="${!lobbyMode and peer == null}">
                 <div style="font-size:34px">💬</div>
-                <div>选择左侧好友开始聊天</div>
+                <div>选择左侧群聊或好友开始聊天</div>
                 <a class="btn btn-primary btn-sm" th:href="@{/friends/search}">➕ 添加好友</a>
-                <div class="hint">想在大厅里和大家一起聊，去 <a th:href="@{/lobby}">公共聊天室</a></div>
+                <a class="btn btn-ghost btn-sm" th:href="@{/chat(room='lobby')}">去公共聊天室</a>
             </div>
         </section>
     </div>
@@ -159,28 +211,45 @@
         document.documentElement.style.setProperty('--lobby-bg-url', 'url("' + url + '")');
     })();
 
-    /* 「好友」标题上的未读总数：每 6 秒刷一次，切回页面立即刷新 */
+    /* 会话列表角标：群聊未读 + 好友私聊未读，各刷各的 */
     (function () {
-        var dot = document.getElementById('privUnread');
-        if (!dot) {
-            return;
+        var priv = document.getElementById('privUnread');
+        var group = document.getElementById('groupUnread');
+
+        function paint(el, n) {
+            if (!el) {
+                return;
+            }
+            el.textContent = n > 99 ? '99+' : String(n);
+            el.style.display = n > 0 ? '' : 'none';
         }
-        function paint() {
+
+        function refresh() {
             fetch('/chat/unread', {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
-                    var n = d && d.ok ? (d.privateUnread || 0) : 0;
-                    dot.textContent = n > 99 ? '99+' : String(n);
-                    dot.style.display = n > 0 ? '' : 'none';
+                    if (d && d.ok) {
+                        paint(priv, d.privateUnread || 0);
+                    }
+                })
+                .catch(function () { });
+
+            fetch('/lobby/unread', {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (d && d.ok) {
+                        paint(group, d.count || 0);
+                    }
                 })
                 .catch(function () { });
         }
-        paint();
-        setInterval(paint, 6000);
-        window.addEventListener('focus', paint);
+
+        refresh();
+        setInterval(refresh, 6000);
+        window.addEventListener('focus', refresh);
         document.addEventListener('visibilitychange', function () {
             if (!document.hidden) {
-                paint();
+                refresh();
             }
         });
     })();

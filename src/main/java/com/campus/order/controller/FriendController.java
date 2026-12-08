@@ -29,9 +29,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 好友私聊（微信式）与用户主页。
+ * 统一聊天页（微信式）：群聊与私聊合并在同一个会话列表里，但分区独立展示。
  *
- * /chat               私聊大厅：左侧好友 / 会话列表，右侧聊天窗口
+ * /chat               聊天页：左侧「群聊」区固定放校园公共聊天室，下面「好友私聊」区放一对一好友
+ * /chat?room=lobby    选中群聊（公共聊天室）
+ * /chat?to={id}       选中某个好友，进入一对一私聊
  * /chat/{id}/messages 拉取与某个好友的对话（轮询）
  * /friends/search     找人（按昵称 / 账号 / 学号搜），可发好友申请
  * /u/{id}             注册用户主页：身份、信誉分、成交与评价
@@ -46,6 +48,7 @@ public class FriendController {
     private final ReviewRepository reviewRepository;
     private final ViolationRepository violationRepository;
     private final com.campus.order.repository.RealNameAuthRepository authRepository;
+    private final com.campus.order.repository.LobbyMessageRepository lobbyRepository;
 
     private User current(HttpSession session) {
         Object uid = session.getAttribute(LoginInterceptor.SESSION_UID);
@@ -72,10 +75,12 @@ public class FriendController {
         return rows;
     }
 
-    /* ==================== 私聊页 ==================== */
+    /* ==================== 统一聊天页（群聊 + 私聊） ==================== */
 
     @GetMapping("/chat")
-    public String chat(@RequestParam(required = false) Long to, Model model, HttpSession session) {
+    public String chat(@RequestParam(required = false) Long to,
+                       @RequestParam(required = false) String room,
+                       Model model, HttpSession session) {
         User me = current(session);
         if (me == null) {
             return "redirect:/login";
@@ -85,6 +90,24 @@ public class FriendController {
         model.addAttribute("pending", friendService.pendingFor(me.getId()));
         model.addAttribute("pendingCount", friendService.pendingFor(me.getId()).size());
         model.addAttribute("bgCount", 13);
+
+        /* ---- 群聊分区：校园公共聊天室的概览信息 ---- */
+        List<com.campus.order.entity.LobbyMessage> latest =
+                new ArrayList<>(lobbyRepository.findTop60ByOrderByIdDesc());
+        com.campus.order.entity.LobbyMessage last = latest.isEmpty() ? null : latest.get(0);
+        model.addAttribute("lobbyPreview", last == null
+                ? "还没有人发言，来说第一句吧"
+                : last.getSenderName() + "：" + last.getContent());
+        model.addAttribute("lobbyTime", last == null ? "" : last.getTimeText());
+        long admins = userRepository.findAll().stream()
+                .filter(u -> u.getRole() != null && "ADMIN".equals(u.getRole().name())).count();
+        model.addAttribute("adminCount", admins);
+        model.addAttribute("studentCount", userRepository.count() - admins);
+
+        /* ---- 右侧窗口：默认停在群聊，点好友才切到一对一 ---- */
+        boolean lobbyMode = (to == null) && (room == null || room.isBlank() || "lobby".equalsIgnoreCase(room));
+        model.addAttribute("room", lobbyMode ? "lobby" : "");
+        model.addAttribute("lobbyMode", lobbyMode);
 
         if (to != null && !to.equals(me.getId())) {
             User peer = userRepository.findById(to).orElse(null);

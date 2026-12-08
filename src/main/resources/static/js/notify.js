@@ -144,8 +144,8 @@
     }
 
     function applyBadges(d) {
-        // 只给「聊天室」做角标，其他入口（订单沟通 / 在线客服）不显示数字
-        paint('a[href$="/lobby"]', d.lobbyUnread || 0);
+        // 聊天室与私聊已合并为一个「聊天」入口：群聊未读 + 好友私聊未读合在一起显示
+        paint('a[data-chat-nav]', (d.lobbyUnread || 0) + (d.privateUnread || 0));
     }
 
     /* ---------- 轮询 ---------- */

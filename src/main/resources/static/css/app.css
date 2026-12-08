@@ -169,7 +169,12 @@ img {
 .nav-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
+    margin-left: auto;
+    padding-left: 6px;
+    /* 右侧用户区不参与压缩，避免窄屏时昵称被挤成竖排 */
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 .avatar {
@@ -206,13 +211,55 @@ img {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex: 0 0 auto;
 }
 
-.user-mini small {
-    display: block;
-    color: var(--text-3);
+/* 昵称、身份标签、实名状态排成一条横线，永不换行 / 竖排 */
+.user-mini-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.user-mini-text strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #173021;
+    white-space: nowrap;
+}
+
+.user-mini .role-tag {
+    margin-right: 0;
+    padding: 0 6px;
+    font-size: 10px;
+    line-height: 15px;
+    vertical-align: 0;
+    flex: none;
+    white-space: nowrap;
+}
+
+.user-mini .verify-tag {
     font-size: 11px;
-    line-height: 1.2;
+    color: #7b9186;
+    flex: none;
+    white-space: nowrap;
+}
+
+/* 极窄屏只保留头像、昵称和身份标签，实名状态让位 */
+@media (max-width: 560px) {
+    .user-mini .verify-tag { display: none; }
+}
+
+/* 退出按钮：贴右上角，尺寸收小，避免把头像区挤下去 */
+.nav-logout .btn {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12.5px;
+    border-radius: 999px;
+    flex: none;
+    white-space: nowrap;
 }
 
 /* ---------------- 通用按钮 ---------------- */
@@ -3294,7 +3341,7 @@ textarea:not(:focus):hover {
 }
 
 /* 角标只能出现在「聊天室」入口，且不换行、不被导航毛玻璃压暗 */
-.nav-links a{white-space:nowrap}
+.nav-links a{white-space:nowrap;flex:0 0 auto}
 .nav-links .unread-badge{position:relative;z-index:2}
 
 
@@ -3450,6 +3497,37 @@ textarea:not(:focus):hover {
 .wx-conv:hover { background: #ececec; }
 .wx-conv.on { background: #dcdcdc; }
 .wx-conv .chat-ava { width: 38px; height: 38px; font-size: 15px; }
+
+/* 群聊行：方形绿色群头像，和好友头像明显区分 */
+.wx-group-ava {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #07c160, #05a04f);
+    color: #fff;
+    font-size: 19px;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(7, 193, 96, .28);
+}
+.wx-group-ava-sm { width: 32px; height: 32px; font-size: 16px; border-radius: 7px; }
+
+.wx-group-meta {
+    display: flex;
+    gap: 6px;
+    padding: 0 12px 9px 60px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.wx-group-meta .chip { font-size: 10.5px; padding: 1px 7px; }
+
+.wx-side-sec .wx-dot {
+    display: inline-block;
+    margin-left: 6px;
+    vertical-align: middle;
+}
 
 .wx-conv-main { flex: 1; min-width: 0; }
 .wx-conv-top { display: flex; align-items: baseline; gap: 8px; }
@@ -3677,10 +3755,46 @@ textarea:not(:focus):hover {
     main.container > div[style*="grid-template-columns:1fr 340px"] { display: block !important; }
 }
 
-/* 导航项变多后（聊天室 / 私聊 / 随手拍），收紧间距并锁住 logo，避免换行 */
-.nav-inner { gap: 16px; }
+/* 导航项变多后：整体压小字号与间距，让「首页 … 后台管理 + 头像/退出」全部排在同一条水平线上；
+   极端窄窗口才允许换行兜底，平时不会触发 */
+.nav-inner {
+    gap: 12px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 60px;
+    padding: 6px 0;
+    row-gap: 2px;
+}
 .logo { flex: 0 0 auto; white-space: nowrap; }
-.nav-links { flex-wrap: nowrap; }
+.nav-links {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    gap: 1px;
+    overflow: visible;
+}
+
+/* 常规笔记本宽度：一次收到位，保证单行 */
+@media (max-width: 1500px) {
+    .nav-inner { gap: 10px; }
+    .nav-links a { padding: 5px 7px; font-size: 12.5px; }
+    .logo { font-size: 15.5px; }
+    .user-mini-text strong { font-size: 12.5px; }
+}
+
+@media (max-width: 1240px) {
+    .nav-links a { padding: 5px 5px; font-size: 12px; }
+    .user-mini .verify-tag { display: none; }
+    .nav-right { gap: 7px; }
+    .nav-logout .btn { padding: 0 10px; height: 26px; font-size: 12px; }
+}
+
+@media (max-width: 1080px) {
+    .logo span:last-child { display: none; }
+    .nav-links a { padding: 5px 4px; font-size: 11.5px; }
+    .user-mini-text .role-tag { display: none; }
+}
 
 /* 主页左栏：卡片不压缩，避免高卡片挤在一起 */
 .profile-col > .card { flex: 0 0 auto; }

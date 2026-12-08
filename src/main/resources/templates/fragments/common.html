@@ -31,8 +31,8 @@
             <a th:href="@{/my/history}" th:classappend="${active == 'history'} ? 'on'">浏览记录</a>
             <a th:href="@{/announcements}" th:classappend="${active == 'notice'} ? 'on'">公告</a>
             <a th:if="${currentUser != null}" th:href="@{/ranking}" th:classappend="${active == 'ranking'} ? 'on'">🏆 信誉榜</a>
-            <a th:if="${currentUser != null}" th:href="@{/lobby}" th:classappend="${active == 'lobby'} ? 'on'">💬 聊天室</a>
-            <a th:if="${currentUser != null}" th:href="@{/chat}" th:classappend="${active == 'chat'} ? 'on'">👥 私聊</a>
+            <a th:if="${currentUser != null}" th:href="@{/chat}" data-chat-nav
+               th:classappend="${active == 'chat' or active == 'lobby'} ? 'on'">💬 聊天</a>
             <a th:if="${currentUser != null}" th:href="@{/moments}" th:classappend="${active == 'moments'} ? 'on'">📷 随手拍</a>
             <!-- 管理入口：只有管理员渲染，接单者 / 发布者看不到这一项 -->
             <a class="nav-admin" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
@@ -47,15 +47,13 @@
                         <span th:unless="${currentUser.avatar != null and !currentUser.avatar.isEmpty()}"
                               th:text="${currentUser.avatarText}">A</span>
                     </span>
-                    <span>
+                    <span class="user-mini-text">
                         <strong th:text="${currentUser.displayName}">同学</strong>
-                        <small>
-                            <span class="role-tag" th:text="${currentUser.userTypeLabel}">发布者</span>
-                            <span th:text="${currentUser.verified ? '已实名' : '未实名'}">未实名</span>
-                        </small>
+                        <span class="role-tag" th:text="${currentUser.userTypeLabel}">发布者</span>
+                        <span class="verify-tag" th:text="${currentUser.verified ? '已实名' : '未实名'}">未实名</span>
                     </span>
                 </a>
-                <form th:action="@{/logout}" method="post" style="margin:0">
+                <form class="nav-logout" th:action="@{/logout}" method="post" style="margin:0">
                     <button class="btn btn-ghost btn-sm" type="submit">退出</button>
                 </form>
             </th:block>

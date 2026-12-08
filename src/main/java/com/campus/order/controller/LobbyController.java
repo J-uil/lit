@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -24,9 +23,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 公共聊天室（大厅）。
- * 导航栏「公告」之后的入口，发布者、接单者、管理员、超级管理员共用一个聊天室，
- * 消息带身份标签，所有人可见、可发言。轮询式接口，部署不需要 WebSocket。
+ * 公共聊天室（群聊）的接口层。
+ * 页面已并入统一聊天页 /chat（左侧「群聊」分区），这里保留消息读写、未读数与清空接口，
+ * 以及老入口 /lobby 的跳转；轮询式接口，部署不需要 WebSocket。
  */
 @Controller
 @RequiredArgsConstructor
@@ -34,9 +33,6 @@ public class LobbyController {
 
     private final LobbyMessageRepository lobbyRepository;
     private final UserRepository userRepository;
-
-    /** static/backgrounds 下的照片数量：每次进入随机换一张作为背景 */
-    private static final int BG_COUNT = 13;
 
     /** 会话里记录「大厅已读到哪条消息」，用于导航角标未读数 */
     private static final String SESSION_LOBBY_SEEN = "lobbySeenId";
@@ -74,22 +70,12 @@ public class LobbyController {
         return list;
     }
 
-    /** 聊天室页面 */
+    /**
+     * 老入口兼容：聊天室已并入统一聊天页 /chat，这里直接跳过去并选中「群聊」。
+     */
     @GetMapping("/lobby")
-    public String page(Model model, HttpSession session) {
-        User me = current(session);
-        if (me == null) {
-            return "redirect:/login";
-        }
-        model.addAttribute("messages", latest());
-        model.addAttribute("me", me);
-        long admins = userRepository.findAll().stream()
-                .filter(u -> u.getRole() != null && "ADMIN".equals(u.getRole().name())).count();
-        long students = userRepository.count() - admins;
-        model.addAttribute("adminCount", admins);
-        model.addAttribute("studentCount", students);
-        model.addAttribute("bgCount", BG_COUNT);
-        return "lobby";
+    public String page() {
+        return "redirect:/chat?room=lobby";
     }
 
     /** 轮询拉取最近消息 */
