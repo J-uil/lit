@@ -3830,7 +3830,7 @@ textarea:not(:focus):hover {
 .chat-name b, .chat-name a { color: #4f4f4f; }
 .chat-time { color: #8a8a8a; text-shadow: 0 1px 0 rgba(255, 255, 255, .9); }
 
-/* 随手拍随机背景音乐浮条 */
+/* 随手拍背景音乐浮条（单曲循环） */
 .moment-audio-bar {
     position: fixed;
     right: 18px;
