@@ -1,0 +1,14 @@
+随手拍背景音乐修改说明
+========================
+1. 音乐来源：抖音2026127-705506.mp4 的音频前 45 秒。
+2. 处理方式：截取视频 0-45 秒音轨，转为 MP3（moment-theme.mp3，45.00 秒）。
+3. 播放规则：随手拍页面只播放这一首；播放到 45 秒结束后自动从头循环，
+   不再随机切换其他背景音。
+4. 涉及文件：
+   - src/main/resources/static/audio/moment-theme.mp3（新增）
+   - src/main/resources/templates/moments.html（改为单曲循环）
+   - src/main/resources/static/css/app.css（注释同步更新）
+   - target/campus-order-platform.jar（已同步更新内嵌页面与音乐）
+5. 运行方式不变：双击「启动（离线内置数据库）.bat」，打开 /moments 即可听到。
+
+修改时间：2026-12-07 14:45

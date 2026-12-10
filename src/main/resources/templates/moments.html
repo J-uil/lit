@@ -14,10 +14,10 @@
         <span class="chip chip-green" th:text="'已发布 ' + ${page.totalElements} + ' 条'">已发布 0 条</span>
     </div>
 
-    <!-- 随手拍背景音乐：单曲循环播放，播完自动重播 -->
-    <div id="momentAudioBar" class="moment-audio-bar" title="随手拍背景音乐">
+    <!-- 随手拍背景音乐：播放视频前 45 秒音频，播完后单曲循环 -->
+    <div id="momentAudioBar" class="moment-audio-bar" title="随手拍背景音乐（单曲循环）">
         <span class="ma-icon">🎵</span>
-        <span class="ma-name" id="maName">随手拍背景音</span>
+        <span class="ma-name" id="maName">随手拍背景音乐</span>
         <button type="button" id="maToggle" class="ma-btn" title="播放 / 暂停">▶</button>
     </div>
 
