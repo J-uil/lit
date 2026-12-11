@@ -32,8 +32,12 @@
                             <span class="cat-icon" th:text="${c.icon}">📦</span>
                             <div>
                                 <h4>
-                                    <input type="radio" th:field="*{categoryId}" th:value="${c.id}" style="width:auto;margin-right:5px">
+                                    <input type="radio" th:field="*{categoryId}" th:value="${c.id}"
+                                           th:attr="data-range=${c.priceRange}" style="width:auto;margin-right:5px">
                                     <span th:text="${c.name}">代拿</span>
+                                    <span class="chip chip-orange" style="margin-left:6px"
+                                          th:if="${c.priceRange != null and !c.priceRange.isEmpty()}"
+                                          th:text="${c.priceRange}">¥3-8/件</span>
                                 </h4>
                                 <p th:text="${c.description}">描述</p>
                             </div>
@@ -50,25 +54,26 @@
 
                 <div class="field">
                     <label>需求详情 <span class="req">*</span></label>
-                    <textarea th:field="*{description}" placeholder="取件码、口味、文件要求、联系方式等，写得越清楚越容易被接单"></textarea>
+                    <textarea th:field="*{description}" placeholder="取件码、口味、楼栋门牌、文件要求等写清楚。例：取件码 8-3-2，两个中通，送到 2 栋 301 门口打电话"></textarea>
                     <div class="field-err" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">请填写详情</div>
                 </div>
 
                 <div class="field-row">
                     <div class="field">
                         <label>取件 / 起点</label>
-                        <input type="text" th:field="*{pickupAddress}" placeholder="如：菜鸟驿站、一食堂二楼">
+                        <input type="text" th:field="*{pickupAddress}" placeholder="如：东区菜鸟驿站、一食堂二楼">
                     </div>
                     <div class="field">
                         <label>送达 / 终点</label>
-                        <input type="text" th:field="*{deliveryAddress}" placeholder="如：2 栋 301 门口">
+                        <input type="text" th:field="*{deliveryAddress}" placeholder="如：2 栋 301 门口、图书馆 3 楼">
                     </div>
                 </div>
 
                 <div class="field-row">
                     <div class="field">
                         <label>报酬（元） <span class="req">*</span></label>
-                        <input type="number" step="0.01" min="0.01" th:field="*{reward}" placeholder="如 8">
+                        <input type="number" step="0.01" min="0.01" th:field="*{reward}" placeholder="如 5" id="rewardInput">
+                        <div class="hint" id="rewardHint">选好类型后，这里会显示校内参考价</div>
                         <div class="field-err" th:if="${#fields.hasErrors('reward')}" th:errors="*{reward}">请填写报酬</div>
                     </div>
                     <div class="field">
@@ -85,12 +90,25 @@
 
         <aside class="detail-main" style="gap:14px">
             <div class="card">
+                <div class="card-head"><h3>校内参考价</h3><span class="sub">2026 行情</span></div>
+                <div class="card-body">
+                    <div class="price-ref-row" th:each="c : ${categories}">
+                        <span class="price-ref-name"><span th:text="${c.icon}">📦</span><span th:text="${c.name}">代拿</span></span>
+                        <b th:text="${c.priceRange != null and !c.priceRange.isEmpty()} ? ${c.priceRange} : '¥' + ${c.basePrice} + ' 起'">¥3-8/件</b>
+                    </div>
+                    <p class="hint" style="margin-top:10px">
+                        参考价来自校内同学常见成交水平：跑腿费按距离和耗时，代写按字数和要求。
+                        餐费、奶茶钱等垫付费用请在详情里写明另算，避免扯皮。
+                    </p>
+                </div>
+            </div>
+            <div class="card">
                 <div class="card-head"><h3>发布须知</h3></div>
                 <div class="card-body">
                     <ul class="tip-list">
                         <li>发布需要实名认证，未认证无法发布。</li>
                         <li>禁止发布代考、代写论文、刷单、买卖账号等违规需求。</li>
-                        <li>报酬建议参考分类起步价，太低可能没人接单。</li>
+                        <li>报酬参考左侧校内行情价：太低没人接，虚高也不划算。</li>
                         <li>被接单后取消会扣 5 分信用分，请确认好再发布。</li>
                         <li>接单者提交完成 24 小时内请及时确认，否则系统自动确认。</li>
                     </ul>
@@ -99,10 +117,10 @@
             <div class="card">
                 <div class="card-head"><h3>怎么写更容易被接单</h3></div>
                 <div class="card-body" style="font-size:12.5px;color:#4b5563;line-height:2">
-                    1. 标题写清「做什么 + 送到哪」<br>
-                    2. 详情写清时间、地点、注意事项<br>
-                    3. 报酬留出合理跑腿费<br>
-                    4. 截止时间不要太紧
+                    1. 标题写清「做什么 + 送到哪」，例：帮拿菜鸟驿站快递到 2 栋 301<br>
+                    2. 详情写清取件码 / 口味 / 门牌，同学才敢接<br>
+                    3. 报酬按参考价来，垫付的餐费写明「另算」<br>
+                    4. 截止时间避开上课高峰，留 1 小时余量
                 </div>
             </div>
         </aside>
@@ -110,5 +128,31 @@
 </main>
 
 <footer th:replace="~{fragments/common :: footer}"></footer>
+<script>
+    /* 选中服务类型后，报酬输入框下方联动显示该类型的校内参考价 */
+    (function () {
+        var hint = document.getElementById('rewardHint');
+        if (!hint) return;
+        var radios = document.querySelectorAll('input[name="categoryId"]');
+        function sync() {
+            for (var i = 0; i < radios.length; i++) {
+                if (radios[i].checked) {
+                    var range = radios[i].getAttribute('data-range');
+                    if (range) {
+                        hint.innerHTML = '该类型校内参考价：<b style="color:#ff7a45">' + range + '</b>，可按距离、重量、耗时适当浮动';
+                        hint.classList.add('is-on');
+                        return;
+                    }
+                }
+            }
+            hint.textContent = '选好类型后，这里会显示校内参考价';
+            hint.classList.remove('is-on');
+        }
+        for (var i = 0; i < radios.length; i++) {
+            radios[i].addEventListener('change', sync);
+        }
+        sync();
+    })();
+</script>
 </body>
 </html>

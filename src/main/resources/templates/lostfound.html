@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('失物招领')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('lost')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>失物招领</h1>
+            <p>丢了东西别着急，捡到东西也能帮上忙 · 只收录 <span th:text="${campus}">昆明嵩明县滇池学院</span> 校内信息
+                · 留言板对 接单者 / 发布者 / 管理员 / 超级管理员 全部开放</p>
+        </div>
+        <span class="chip chip-orange" th:text="'共 ' + ${items.size()} + ' 条'">共 0 条</span>
+    </div>
+
+    <div class="lost-wall">
+        <article class="lost-card" th:each="i : ${items}" th:id="${i.id}">
+            <div class="lost-photo">
+                <img th:src="@{${i.photo}}" th:alt="${i.title}" loading="lazy">
+                <span class="lost-kind" th:classappend="${i.kind == '拾获' ? 'pick' : 'lose'}"
+                      th:text="${i.kind}">拾获</span>
+            </div>
+            <div class="lost-body">
+                <h3 th:text="${i.title}">物品名称</h3>
+                <p th:text="${i.desc}">物品描述</p>
+                <div class="lost-foot">
+                    <span class="lost-place" th:text="${i.place}">地点</span>
+                    <span class="lost-date" th:classappend="${i.hot ? 'hot' : ''}"
+                          th:text="${i.hot ? i.ago : i.date}">2026-12-11</span>
+                </div>
+
+                <!-- 卡片内留言板：四类角色共享同一份留言 -->
+                <div class="lf-chat">
+                    <div class="lf-head">
+                        <span>💬 留言</span>
+                        <span class="lf-count" th:text="'(' + ${i.messages.size()} + ')'">(0)</span>
+                    </div>
+                    <div class="lf-msgs">
+                        <div class="lf-msg" th:each="m : ${i.messages}">
+                            <span class="lf-av" th:classappend="${m.roleColor}" th:text="${m.letter}">李</span>
+                            <div class="lf-bubble">
+                                <div class="lf-meta">
+                                    <strong th:text="${m.name}">李哲</strong>
+                                    <em th:classappend="${m.roleColor}" th:text="${m.roleLabel}">接单者</em>
+                                    <span th:text="${m.time}">12:30</span>
+                                </div>
+                                <p th:text="${m.text}">留言内容</p>
+                            </div>
+                        </div>
+                        <div class="lf-empty" th:if="${i.messages.isEmpty()}">还没有人留言，你可以第一个说话</div>
+                    </div>
+                    <form class="lf-form" th:if="${currentUser != null}"
+                          th:action="@{/lostfound/{id}/message(id=${i.id})}" method="post">
+                        <input type="text" name="text" maxlength="60" placeholder="说点什么，四类角色都能看到" required>
+                        <button class="btn btn-primary btn-sm" type="submit">发送</button>
+                    </form>
+                    <a class="lf-login" th:if="${currentUser == null}" th:href="@{/login}">
+                        登录后可以留言
+                    </a>
+                </div>
+            </div>
+        </article>
+    </div>
+
+    <div class="card empty" th:if="${items.isEmpty()}">
+        <div class="icon">🔍</div>
+        暂时没有失物信息
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

@@ -9,7 +9,7 @@
     <div class="page-head">
         <div>
             <h1>订单大厅</h1>
-            <p>共 <b th:text="${page.totalElements}">0</b> 条需求，按发布时间倒序</p>
+            <p>共 <b th:text="${page.totalElements}">0</b> 条需求，按发布时间倒序 · 报酬为同学自报的实付价</p>
         </div>
         <a class="btn btn-accent" th:href="@{/orders/new}">＋ 发布需求</a>
     </div>
@@ -30,7 +30,7 @@
 
     <!-- 筛选 -->
     <form class="filter-bar" th:action="@{/orders}" method="get">
-        <input type="text" name="kw" th:value="${kw}" placeholder="搜索标题或描述，如：快递、奶茶">
+        <input type="text" name="kw" th:value="${kw}" placeholder="搜需求：快递 / 带饭 / 奶茶 / PPT / 排队…">
         <select name="categoryId">
             <option value="">全部类型</option>
             <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"

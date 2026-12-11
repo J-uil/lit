@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('闲置集市')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('market')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>闲置集市</h1>
+            <p>同学之间的二手好物，校内当面交易更放心</p>
+        </div>
+        <span class="chip chip-green" th:text="'在售 ' + ${goods.size()} + ' 件'">在售 0 件</span>
+    </div>
+
+    <div class="order-grid">
+        <div class="order-card" th:each="g : ${goods}">
+            <div class="top">
+                <span class="cat-chip">
+                    <span th:text="${g.icon}">📚</span>
+                    <span th:text="${g.tag}">在售</span>
+                </span>
+                <span class="chip chip-blue" th:text="${g.cond}">9 成新</span>
+            </div>
+            <h4 th:text="${g.title}">商品标题</h4>
+            <p class="desc" th:text="${g.desc}">商品描述</p>
+            <div class="meta">
+                <span th:text="'📍 ' + ${g.place}">地点</span>
+                <span th:text="${g.seller}">卖家</span>
+                <span th:text="${g.time}">时间</span>
+            </div>
+            <div class="bottom">
+                <div class="reward-row">
+                    <span class="reward" th:text="'¥' + ${g.price}">¥0.00</span>
+                    <small style="color:#8a94a6;font-weight:400">校内当面交易</small>
+                </div>
+                <span class="btn btn-primary btn-sm">联系卖家</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card empty" th:if="${goods.isEmpty()}">
+        <div class="icon">🧺</div>
+        还没有人挂闲置，第一个来试试？
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

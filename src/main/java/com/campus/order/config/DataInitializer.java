@@ -60,14 +60,15 @@ public class DataInitializer implements CommandLineRunner {
             ensureDemoFriends();  // 老库也补几条好友与私聊示例
             normalizeStudentNos(); // 老库的 8 位学号统一补成 11 位
             ensureDemoTakers();   // 老库也补 4 个接单者演示账号
+            refreshCategories();  // 老库分类同步为贴近校园真实行情的描述与参考价
             return; // 已有数据，不再初始化
         }
 
-        /* ---------- 1. 服务分类 ---------- */
-        Category take = category("TAKE", "代拿", "📦", "快递、外卖、文件代拿代取", 5);
-        Category run = category("RUN", "代跑腿", "🏃", "食堂打饭、排队、校内跑腿", 8);
-        Category write = category("WRITE", "代写", "✍️", "策划书、活动文案、排版代写（禁止代考代写论文）", 20);
-        Category other = category("OTHER", "代处理", "🛠", "代办手续、代排队、代交材料等", 10);
+        /* ---------- 1. 服务分类（价格贴近校内真实行情） ---------- */
+        Category take = category("TAKE", "代拿", "📦", "快递、外卖、文件代取（菜鸟驿站 / 丰巢 / 西门）", 5, "¥3-8/件");
+        Category run = category("RUN", "代跑腿", "🏃", "食堂带饭、买奶茶、打印送件、校内跑腿", 8, "¥5-12/单");
+        Category write = category("WRITE", "代写", "✍️", "策划书、PPT、简历、排版（禁代考代写论文）", 30, "¥30-150/份");
+        Category other = category("OTHER", "代处理", "🛠", "代办手续、排队、搬东西、装系统修电脑", 12, "¥10-30/次");
 
         /* ---------- 2. 用户 ---------- */
         User admin = user("admin", "admin123", "平台管理员", Role.ADMIN, true, 100, Gender.UNKNOWN);
@@ -383,16 +384,40 @@ public class DataInitializer implements CommandLineRunner {
 
     /* ==================== 构造辅助方法 ==================== */
 
-    private Category category(String code, String name, String icon, String desc, int basePrice) {
+    private Category category(String code, String name, String icon, String desc, int basePrice, String priceRange) {
         Category c = new Category();
         c.setCode(code);
         c.setName(name);
         c.setIcon(icon);
         c.setDescription(desc);
         c.setBasePrice(BigDecimal.valueOf(basePrice));
+        c.setPriceRange(priceRange);
         c.setSortOrder(seq++);
         c.setEnabled(true);
         return categoryRepository.save(c);
+    }
+
+    /**
+     * 老库平滑升级：把四个基础分类的描述、起步价、参考价区间
+     * 同步为贴近校内真实行情的版本（按 code 匹配，只更新展示字段，不动业务数据）。
+     */
+    private void refreshCategories() {
+        refreshCategory("TAKE", "快递、外卖、文件代取（菜鸟驿站 / 丰巢 / 西门）", 5, "¥3-8/件");
+        refreshCategory("RUN", "食堂带饭、买奶茶、打印送件、校内跑腿", 8, "¥5-12/单");
+        refreshCategory("WRITE", "策划书、PPT、简历、排版（禁代考代写论文）", 30, "¥30-150/份");
+        refreshCategory("OTHER", "代办手续、排队、搬东西、装系统修电脑", 12, "¥10-30/次");
+    }
+
+    private void refreshCategory(String code, String desc, int basePrice, String priceRange) {
+        categoryRepository.findAll().stream()
+                .filter(c -> code.equals(c.getCode()))
+                .findFirst()
+                .ifPresent(c -> {
+                    c.setDescription(desc);
+                    c.setBasePrice(BigDecimal.valueOf(basePrice));
+                    c.setPriceRange(priceRange);
+                    categoryRepository.save(c);
+                });
     }
 
     private User user(String username, String rawPwd, String nickname, Role role, boolean verified, int credit,

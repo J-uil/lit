@@ -8,34 +8,25 @@
 <main class="container">
     <!-- 英雄区 -->
     <section class="hero">
-        <h1>校园里的每件小事，<br>都有人<em>替你跑一趟</em></h1>
-        <p>代拿快递、代跑腿、代写文案、代处理杂事 —— 全部实名认证，接单过程全程留痕，告别逃单扯皮。</p>
-        <form class="hero-search" th:action="@{/orders}" method="get" id="heroSearchForm">
-            <input type="text" name="kw" id="heroSearchInput" placeholder="搜索你需要的服务，如：取快递、打饭、策划书">
+        <div class="hero-badges">
+            <span class="hero-badge">🪪 实名认证</span>
+            <span class="hero-badge">🧾 全程留痕</span>
+            <span class="hero-badge">⚖️ 反逃单机制</span>
+            <span class="hero-badge">💰 校内行情价</span>
+        </div>
+        <h1>取快递、带饭、写策划……<br>校园里的每件小事，都有人<em>顺手帮一把</em></h1>
+        <p>从菜鸟驿站到宿舍楼下，从一食堂到图书馆自习区 —— 代拿、代跑腿、代写、代处理，学长学姐互相搭把手，全部实名认证，接单过程全程留痕，价格按校内行情，告别逃单扯皮。</p>
+        <form class="hero-search" th:action="@{/orders}" method="get">
+            <input type="text" name="kw" placeholder="搜点什么：取快递 / 食堂带饭 / PPT 美化 / 代排队…">
             <button class="btn btn-primary" type="submit">搜索需求</button>
         </form>
-        <script>
-            (function () {
-                var form = document.getElementById('heroSearchForm');
-                var input = document.getElementById('heroSearchInput');
-                if (!form || !input) { return; }
-                form.addEventListener('submit', function (e) {
-                    // 空白搜索：纯空格也算空，留在首页不跳转，只给出提示并把焦点放回输入框
-                    if (!input.value.trim()) {
-                        e.preventDefault();
-                        input.value = '';
-                        input.classList.add('kw-empty');
-                        input.placeholder = '请输入关键词后再搜索';
-                        input.focus();
-                        setTimeout(function () { input.classList.remove('kw-empty'); }, 1600);
-                    }
-                });
-                input.addEventListener('input', function () {
-                    input.classList.remove('kw-empty');
-                    input.placeholder = '搜索你需要的服务，如：取快递、打饭、策划书';
-                });
-            })();
-        </script>
+        <div class="price-chips" aria-label="校内常见成交价参考">
+            <span class="price-chip">代取快递 <b>¥3-8</b></span>
+            <span class="price-chip">食堂带饭 <b>¥5-12</b></span>
+            <span class="price-chip">代取外卖 <b>¥4-8</b></span>
+            <span class="price-chip">PPT / 策划书 <b>¥30-150</b></span>
+            <span class="price-chip">代办排队 <b>¥10-30</b></span>
+        </div>
         <div class="hero-stats">
             <div><strong th:text="${totalOrders}">0</strong><span>累计需求</span></div>
             <div><strong th:text="${pendingOrders}">0</strong><span>正在等接单</span></div>
@@ -62,15 +53,17 @@
     <div class="section-head">
         <div>
             <h2>选择服务类型</h2>
-            <p>四大类校园互助，价格由你定，接单靠抢</p>
+            <p>四大类校园互助，参考价贴合校内行情，接单靠抢</p>
         </div>
         <a class="more" th:href="@{/orders}">全部需求 ›</a>
     </div>
     <div class="cat-grid">
-        <!-- 分类卡片：顶部配图按分类代码映射到 /images/cat-*.jpg -->
+        <!-- 分类卡片：顶部配图按分类代码映射到 /images/cat-*.jpg，右上角挂参考价角标 -->
         <a class="cat-card" th:each="c : ${categories}" th:href="@{/orders(categoryId=${c.id})}">
             <img class="thumb" th:src="@{/images/cat-{code}.jpg(code=${c.code.toLowerCase()})}"
                  th:alt="${c.name}">
+            <span class="price-badge"
+                  th:text="${c.priceRange != null and !c.priceRange.isEmpty()} ? ${c.priceRange} : '¥' + ${c.basePrice} + ' 起'">¥3-8/件</span>
             <div class="body">
                 <div class="cat-line">
                     <span class="cat-icon" th:text="${c.icon}">📦</span>
@@ -86,7 +79,7 @@
     <div class="section-head">
         <div>
             <h2>最新待接需求</h2>
-            <p>刚刚发布，手快有手慢无</p>
+            <p>刚刚发布，手快有手慢无 · 报酬都是同学自己填的实价</p>
         </div>
         <a class="more" th:href="@{/orders(status='PENDING')}">更多待接单 ›</a>
     </div>

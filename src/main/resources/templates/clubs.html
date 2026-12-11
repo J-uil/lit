@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('社团活动')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('clubs')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>社团活动</h1>
+            <p>招新、比赛、展览和体验课，都在这里</p>
+        </div>
+        <span class="chip chip-green" th:text="'近期活动 ' + ${clubs.size()} + ' 场'">近期活动 0 场</span>
+    </div>
+
+    <div class="order-grid">
+        <div class="order-card" th:each="c : ${clubs}">
+            <div class="top">
+                <span class="cat-chip">
+                    <span th:text="${c.icon}">🎨</span>
+                    <span>社团</span>
+                </span>
+                <span class="chip" th:classappend="${c.tone}" th:text="${c.status}">报名中</span>
+            </div>
+            <h4 th:text="${c.name}">活动名称</h4>
+            <p class="desc" th:text="${c.desc}">活动介绍</p>
+            <div class="meta">
+                <span th:text="'🕒 ' + ${c.time}">时间</span>
+                <span th:text="'📍 ' + ${c.place}">地点</span>
+            </div>
+            <div class="bottom">
+                <div class="reward-row">
+                    <span style="font-size:12.5px;color:#4b5563;font-weight:600" th:text="${c.host}">主办方</span>
+                </div>
+                <span class="btn btn-primary btn-sm">查看详情</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card empty" th:if="${clubs.isEmpty()}">
+        <div class="icon">🎪</div>
+        最近没有新的社团活动
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

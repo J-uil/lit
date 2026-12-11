@@ -40,6 +40,10 @@ public class Category {
     @Column(precision = 10, scale = 2)
     private BigDecimal basePrice = BigDecimal.ZERO;
 
+    /** 参考价格区间（贴近校内真实行情），如 "¥3-8/件" */
+    @Column(length = 40)
+    private String priceRange = "";
+
     private Integer sortOrder = 0;
 
     @Column(nullable = false)

@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS t_category (
     icon        VARCHAR(20)   DEFAULT NULL COMMENT '图标',
     description VARCHAR(200)  DEFAULT NULL COMMENT '说明',
     base_price  DECIMAL(10,2) DEFAULT 0.00 COMMENT '建议起步价',
+    price_range VARCHAR(40)   DEFAULT NULL COMMENT '参考价格区间，如 ¥3-8/件',
     sort_order  INT           DEFAULT 0,
     enabled     TINYINT(1)    NOT NULL DEFAULT 1,
     PRIMARY KEY (id),

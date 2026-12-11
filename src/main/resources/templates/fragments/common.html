@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · 校园接单'">校园接单</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261211d')}">
     <!-- 全站动效脚本（入场、导航滑片、涟漪、数字滚动、视差、分层雪花） -->
     <script th:src="@{/js/ui.js}" defer></script>
     <!-- 右下角 AI 助手（问答接口 /api/ai/chat） -->
@@ -30,6 +30,9 @@
             <a th:if="${currentUser != null}" th:href="@{/my/support}" th:classappend="${active == 'support'} ? 'on'">在线客服</a>
             <a th:href="@{/my/history}" th:classappend="${active == 'history'} ? 'on'">浏览记录</a>
             <a th:href="@{/announcements}" th:classappend="${active == 'notice'} ? 'on'">公告</a>
+            <a th:href="@{/market}" th:classappend="${active == 'market'} ? 'on'">闲置集市</a>
+            <a th:href="@{/clubs}" th:classappend="${active == 'clubs'} ? 'on'">社团活动</a>
+            <a th:href="@{/lostfound}" th:classappend="${active == 'lost'} ? 'on'">失物招领</a>
             <a th:if="${currentUser != null}" th:href="@{/ranking}" th:classappend="${active == 'ranking'} ? 'on'">🏆 信誉榜</a>
             <a th:if="${currentUser != null}" th:href="@{/chat}" data-chat-nav
                th:classappend="${active == 'chat' or active == 'lobby'} ? 'on'">💬 聊天</a>
