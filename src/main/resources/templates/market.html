@@ -9,35 +9,37 @@
     <div class="page-head">
         <div>
             <h1>闲置集市</h1>
-            <p>同学之间的二手好物，校内当面交易更放心</p>
+            <p>同学之间的二手好物，校内当面交易更放心 · 每件都有实物图，点「联系卖家」进频道聊</p>
         </div>
-        <span class="chip chip-green" th:text="'在售 ' + ${goods.size()} + ' 件'">在售 0 件</span>
+        <a class="btn btn-primary btn-sm" th:href="@{/market/chat}">💬 进入集市频道</a>
     </div>
 
-    <div class="order-grid">
-        <div class="order-card" th:each="g : ${goods}">
-            <div class="top">
-                <span class="cat-chip">
-                    <span th:text="${g.icon}">📚</span>
-                    <span th:text="${g.tag}">在售</span>
-                </span>
-                <span class="chip chip-blue" th:text="${g.cond}">9 成新</span>
-            </div>
-            <h4 th:text="${g.title}">商品标题</h4>
-            <p class="desc" th:text="${g.desc}">商品描述</p>
-            <div class="meta">
-                <span th:text="'📍 ' + ${g.place}">地点</span>
-                <span th:text="${g.seller}">卖家</span>
-                <span th:text="${g.time}">时间</span>
-            </div>
-            <div class="bottom">
-                <div class="reward-row">
-                    <span class="reward" th:text="'¥' + ${g.price}">¥0.00</span>
-                    <small style="color:#8a94a6;font-weight:400">校内当面交易</small>
+    <div class="market-grid">
+        <article class="market-card" th:each="g : ${goods}" th:id="${g.id}">
+            <a class="mc-photo" th:href="@{/market/chat(c=${g.id})}">
+                <img th:src="@{${g.photo}}" th:alt="${g.title}" loading="lazy">
+                <span class="mc-tag" th:text="${g.tag}">在售</span>
+                <span class="mc-cond" th:text="${g.cond}">9 成新</span>
+            </a>
+            <div class="mc-body">
+                <h3 th:text="${g.title}">商品标题</h3>
+                <p th:text="${g.desc}">商品描述</p>
+                <div class="mc-meta">
+                    <span>📍 <span th:text="${g.place}">地点</span></span>
+                    <span th:text="${g.seller}">卖家</span>
+                    <span th:text="${g.time}">时间</span>
                 </div>
-                <span class="btn btn-primary btn-sm">联系卖家</span>
+                <div class="mc-foot">
+                    <div>
+                        <span class="mc-price" th:text="'¥' + ${g.price}">¥0.00</span>
+                        <small>校内当面交易</small>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{/market/chat(c=${g.id})}">
+                        联系卖家<span th:if="${g.chatCount > 0}" th:text="' · ' + ${g.chatCount}">· 0</span>
+                    </a>
+                </div>
             </div>
-        </div>
+        </article>
     </div>
 
     <div class="card empty" th:if="${goods.isEmpty()}">

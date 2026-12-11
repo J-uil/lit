@@ -4,6 +4,7 @@ import com.campus.order.config.LoginInterceptor;
 import com.campus.order.entity.User;
 import com.campus.order.repository.UserRepository;
 import com.campus.order.service.LostFoundChatService;
+import com.campus.order.service.MarketChatService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -28,6 +29,7 @@ import java.util.Map;
 public class PlatformController {
 
     private final LostFoundChatService lostFoundChatService;
+    private final MarketChatService marketChatService;
     private final UserRepository userRepository;
 
     private static Map<String, Object> row(Object... kv) {
@@ -40,33 +42,82 @@ public class PlatformController {
 
     @GetMapping("/market")
     public String market(Model model) {
-        model.addAttribute("goods", List.of(
-                row("icon", "📚", "tag", "在售", "cond", "9 成新",
+        List<Map<String, Object>> goods = goods();
+        for (Map<String, Object> g : goods) {
+            g.put("chatCount", marketChatService.list(String.valueOf(g.get("id"))).size());
+        }
+        model.addAttribute("goods", goods);
+        return "market";
+    }
+
+    /** 闲置集市的商品（集市卡片与聊天频道共用同一份数据） */
+    private List<Map<String, Object>> goods() {
+        return new ArrayList<>(List.of(
+                row("id", "g-01", "photo", "/images/market/mc-math.jpg", "icon", "📚", "tag", "在售", "cond", "9 成新",
                         "title", "高等数学（第七版）上下册",
                         "desc", "笔记齐全、无缺页，期末刚用完，送配套习题册。",
                         "price", "18.00", "seller", "罗锦涛", "place", "图书馆门口", "time", "今天 14:20"),
-                row("icon", "🚲", "tag", "在售", "cond", "8 成新",
+                row("id", "g-02", "photo", "/images/market/mc-bike.jpg", "icon", "🚲", "tag", "在售", "cond", "8 成新",
                         "title", "26 寸通勤自行车",
                         "desc", "链条刚上过油，刹车灵敏，送车锁和打气筒。",
                         "price", "260.00", "seller", "李哲", "place", "南门车棚", "time", "今天 11:05"),
-                row("icon", "🎧", "tag", "在售", "cond", "95 新",
+                row("id", "g-03", "photo", "/images/market/mc-buds.jpg", "icon", "🎧", "tag", "在售", "cond", "95 新",
                         "title", "无线蓝牙耳机（带充电仓）",
                         "desc", "买重了，只拆封试听两次，配件发票都在。",
                         "price", "85.00", "seller", "周子航", "place", "8 栋楼下", "time", "昨天 20:40"),
-                row("icon", "📖", "tag", "在售", "cond", "全新",
+                row("id", "g-04", "photo", "/images/market/mc-book.jpg", "icon", "📖", "tag", "在售", "cond", "全新",
                         "title", "考研英语真题（2015—2025）",
                         "desc", "塑封未拆，多买了一套，原价出。",
                         "price", "25.00", "seller", "王雨", "place", "3 栋 208", "time", "昨天 16:12"),
-                row("icon", "🧊", "tag", "已预定", "cond", "7 成新",
+                row("id", "g-05", "photo", "/images/market/mc-fridge.jpg", "icon", "🧊", "tag", "已预定", "cond", "7 成新",
                         "title", "宿舍小冰箱 桌面款",
                         "desc", "制冷正常、声音很小，毕业清仓，需自提。",
                         "price", "150.00", "seller", "杨思远", "place", "6 栋 501", "time", "12-10 18:30"),
-                row("icon", "💡", "tag", "在售", "cond", "9 成新",
+                row("id", "g-06", "photo", "/images/market/mc-lamp.jpg", "icon", "💡", "tag", "在售", "cond", "9 成新",
                         "title", "护眼台灯（三档调光）",
                         "desc", "宿舍换了大灯，闲置出，灯泡全新。",
                         "price", "20.00", "seller", "陈晨", "place", "二食堂门口", "time", "12-10 09:15")
         ));
-        return "market";
+    }
+
+    /** 闲置集市聊天频道：左侧商品频道列表，右侧对话 */
+    @GetMapping("/market/chat")
+    public String marketChat(@RequestParam(required = false) String c,
+                             Model model,
+                             HttpSession session) {
+        List<Map<String, Object>> channels = goods();
+        String activeId = (c == null || c.isBlank()) ? String.valueOf(channels.get(0).get("id")) : c;
+        Map<String, Object> active = channels.get(0);
+        for (Map<String, Object> g : channels) {
+            g.put("chatCount", marketChatService.list(String.valueOf(g.get("id"))).size());
+            if (String.valueOf(g.get("id")).equals(activeId)) {
+                active = g;
+            }
+        }
+        Object uid = session.getAttribute(LoginInterceptor.SESSION_UID);
+        model.addAttribute("channels", channels);
+        model.addAttribute("active", active);
+        model.addAttribute("activeId", activeId);
+        model.addAttribute("messages", marketChatService.list(activeId));
+        model.addAttribute("myUid", uid == null ? -1L : uid);
+        return "market-chat";
+    }
+
+    /** 在商品频道里发消息 */
+    @PostMapping("/market/chat/{id}/send")
+    public String sendMarketChat(@PathVariable("id") String id,
+                                 @RequestParam("text") String text,
+                                 HttpSession session,
+                                 RedirectAttributes ra) {
+        Object uid = session.getAttribute(LoginInterceptor.SESSION_UID);
+        User user = uid == null ? null : userRepository.findById((Long) uid).orElse(null);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        if (text != null && !text.trim().isEmpty()) {
+            marketChatService.add(id, user, text);
+        }
+        return "redirect:/market/chat?c=" + id + "#bottom";
     }
 
     @GetMapping("/clubs")

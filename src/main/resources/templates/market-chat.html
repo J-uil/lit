@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('集市频道')}"></head>
+<body>
+<header th:replace="~{fragments/common :: navbar('market')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>闲置集市 · 商品频道</h1>
+            <p>左边切换商品频道，右边直接跟卖家聊 · 接单者 / 发布者 / 管理员 / 超级管理员都能进来</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/market}">← 回到集市</a>
+    </div>
+
+    <div class="mcx">
+        <!-- 频道列表 -->
+        <aside class="mcx-side">
+            <div class="mcx-side-title">商品频道 <span th:text="'(' + ${channels.size()} + ')'">(6)</span></div>
+            <a class="mcx-ch" th:each="g : ${channels}"
+               th:classappend="${g.id == activeId ? 'on' : ''}"
+               th:href="@{/market/chat(c=${g.id})}">
+                <img th:src="@{${g.photo}}" th:alt="${g.title}">
+                <div class="mcx-ch-text">
+                    <strong th:text="${g.title}">商品</strong>
+                    <span>
+                        <em th:text="'¥' + ${g.price}">¥0</em>
+                        <i th:if="${g.chatCount > 0}" th:text="${g.chatCount} + ' 条'">0 条</i>
+                    </span>
+                </div>
+            </a>
+        </aside>
+
+        <!-- 对话区 -->
+        <section class="mcx-main">
+            <div class="mcx-head">
+                <img th:src="@{${active.photo}}" th:alt="${active.title}">
+                <div class="mcx-head-text">
+                    <strong th:text="${active.title}">商品标题</strong>
+                    <span>
+                        <em th:text="'¥' + ${active.price}">¥0.00</em>
+                        <span th:text="'卖家 ' + ${active.seller}">卖家</span>
+                        <span th:text="${active.cond}">9 成新</span>
+                        <span th:text="'📍 ' + ${active.place}">地点</span>
+                    </span>
+                </div>
+                <span class="mcx-status" th:text="${active.tag}">在售</span>
+            </div>
+
+            <div class="mcx-stream" id="bottom">
+                <div class="mcx-day">今天</div>
+                <div class="mcx-msg" th:each="m : ${messages}"
+                     th:classappend="${m.uid == myUid ? 'me' : ''}">
+                    <span class="mcx-av" th:classappend="${m.roleColor}" th:text="${m.letter}">李</span>
+                    <div class="mcx-bubble">
+                        <div class="mcx-meta">
+                            <strong th:text="${m.name}">李哲</strong>
+                            <em th:classappend="${m.roleColor}" th:text="${m.roleLabel}">接单者</em>
+                            <span th:text="${m.time}">12:30</span>
+                        </div>
+                        <p th:text="${m.text}">消息内容</p>
+                    </div>
+                </div>
+                <div class="mcx-empty" th:if="${messages.isEmpty()}">这个频道还没有人说话，先打个招呼吧</div>
+            </div>
+
+            <form class="mcx-input" th:if="${currentUser != null}"
+                  th:action="@{/market/chat/{id}/send(id=${activeId})}" method="post">
+                <input type="text" name="text" maxlength="120" placeholder="问问成色、约个地点…（回车发送）" required autocomplete="off">
+                <button class="btn btn-primary btn-sm" type="submit">发送</button>
+            </form>
+            <div class="mcx-input mcx-guest" th:if="${currentUser == null}">
+                <span>登录后才能收发消息</span>
+                <a class="btn btn-primary btn-sm" th:href="@{/login}">去登录</a>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

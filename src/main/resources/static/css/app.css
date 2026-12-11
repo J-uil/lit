@@ -4528,7 +4528,218 @@ body.page-moments .ai-root { bottom: 208px; }
 
 @media (max-width: 1100px) { .lost-wall { column-count: 2; } }
 @media (max-width: 720px) { .lost-wall { column-count: 1; } }
-/* ============================================================
+/* ============ 闲置集市：实物图卡片 ============ */
+.market-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 18px 0 36px;
+}
+.market-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease;
+}
+.market-card:hover { box-shadow: var(--shadow); transform: translateY(-3px); border-color: #dbe6ff; }
+.mc-photo { position: relative; display: block; aspect-ratio: 4 / 3; background: #eef1f5; overflow: hidden; }
+.mc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.market-card:hover .mc-photo img { transform: scale(1.04); }
+.mc-tag, .mc-cond {
+    position: absolute;
+    top: 10px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, .92);
+    color: #16a34a;
+    box-shadow: 0 2px 8px rgba(19, 35, 66, .14);
+}
+.mc-tag { left: 10px; }
+.mc-cond { right: 10px; color: #2563eb; }
+.mc-body { padding: 12px 14px 14px; }
+.mc-body h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.45; }
+.mc-body > p {
+    margin: 0 0 9px;
+    font-size: 12.5px;
+    color: #6b7280;
+    line-height: 1.65;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.mc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; color: #98a2b3; }
+.mc-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+}
+.mc-price { font-size: 18px; font-weight: 700; color: #ff5a1f; }
+.mc-foot small { margin-left: 6px; font-size: 11px; color: #98a2b3; }
+
+/* ============ 集市商品聊天频道 ============ */
+.mcx {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: 16px;
+    margin: 16px 0 36px;
+    align-items: start;
+}
+.mcx-side {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 10px;
+    position: sticky;
+    top: 82px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+}
+.mcx-side-title { padding: 4px 8px 8px; font-size: 12px; font-weight: 600; color: #3b4557; }
+.mcx-side-title span { color: #98a2b3; font-weight: 400; }
+.mcx-ch {
+    display: flex;
+    gap: 9px;
+    padding: 7px;
+    border-radius: 11px;
+    align-items: center;
+    transition: background .15s ease;
+}
+.mcx-ch:hover { background: #f5f8ff; }
+.mcx-ch.on { background: #eef4ff; box-shadow: inset 0 0 0 1px #c7dbff; }
+.mcx-ch img { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex: none; }
+.mcx-ch-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mcx-ch-text strong {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #24303f;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.mcx-ch-text span { display: flex; align-items: center; gap: 8px; font-size: 11.5px; }
+.mcx-ch-text em { font-style: normal; color: #ff5a1f; font-weight: 600; }
+.mcx-ch-text i { font-style: normal; color: #98a2b3; }
+
+.mcx-main {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 560px;
+}
+.mcx-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #fbfdff, #fff);
+}
+.mcx-head img { width: 48px; height: 48px; border-radius: 11px; object-fit: cover; flex: none; }
+.mcx-head-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.mcx-head-text strong { font-size: 14.5px; color: #24303f; }
+.mcx-head-text span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 11.5px; color: #8a94a6; }
+.mcx-head-text em { font-style: normal; color: #ff5a1f; font-weight: 700; font-size: 13px; }
+.mcx-status {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #16a34a;
+    background: #e9f8ef;
+    flex: none;
+}
+.mcx-stream {
+    flex: 1;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+    max-height: 420px;
+    background:
+        radial-gradient(circle at 20% 10%, rgba(37, 99, 235, .05), transparent 55%),
+        radial-gradient(circle at 85% 80%, rgba(255, 138, 61, .06), transparent 55%);
+}
+.mcx-day { align-self: center; font-size: 11px; color: #98a2b3; background: #f1f4f9; padding: 2px 10px; border-radius: 99px; }
+.mcx-msg { display: flex; gap: 8px; align-items: flex-start; max-width: 78%; }
+.mcx-msg.me { align-self: flex-end; flex-direction: row-reverse; }
+.mcx-av {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: #94a3b8;
+}
+.mcx-av.chip-green { background: #16a34a; }
+.mcx-av.chip-orange { background: #f97316; }
+.mcx-av.chip-blue { background: #2563eb; }
+.mcx-av.chip-purple { background: #7c3aed; }
+.mcx-bubble { background: #f4f7fb; border-radius: 12px 12px 12px 4px; padding: 7px 11px; min-width: 0; }
+.mcx-msg.me .mcx-bubble { background: #e8f0ff; border-radius: 12px 12px 4px 12px; }
+.mcx-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #98a2b3; }
+.mcx-meta strong { color: #3b4557; font-size: 11.5px; }
+.mcx-meta em {
+    font-style: normal;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: #eef1f5;
+    color: #64748b;
+}
+.mcx-meta em.chip-green { background: #e7f7ee; color: #15803d; }
+.mcx-meta em.chip-orange { background: #fff1e6; color: #c2410c; }
+.mcx-meta em.chip-blue { background: #e8f0ff; color: #1d4ed8; }
+.mcx-meta em.chip-purple { background: #f3e8ff; color: #6d28d9; }
+.mcx-meta span { margin-left: auto; font-size: 10px; }
+.mcx-bubble p { margin: 3px 0 0; font-size: 13px; line-height: 1.6; color: #24303f; word-break: break-word; }
+.mcx-empty { margin: auto; font-size: 12.5px; color: #98a2b3; }
+.mcx-input {
+    display: flex;
+    gap: 8px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--line);
+    background: #fff;
+}
+.mcx-input input {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    font-size: 13px;
+    background: #fbfcfe;
+}
+.mcx-input input:focus { outline: none; border-color: #93b4ff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); background: #fff; }
+.mcx-input .btn { height: 38px; padding: 0 18px; }
+.mcx-guest { align-items: center; justify-content: space-between; color: #98a2b3; font-size: 12.5px; }
+
+@media (max-width: 1100px) { .market-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+    .mcx { grid-template-columns: 1fr; }
+    .mcx-side { position: static; max-height: none; display: flex; gap: 8px; overflow-x: auto; }
+    .mcx-side-title { display: none; }
+    .mcx-ch { flex: none; width: 200px; }
+}
+@media (max-width: 620px) { .market-grid { grid-template-columns: 1fr; } }
+
    校园生活化 · 价格体系组件（2026-12 高级完善）
    1) Hero 信任徽章 + 热门价格条   2) 分类卡参考价角标
    3) 发单页价格参考 / 联动提示    4) 分类选择卡选中态
