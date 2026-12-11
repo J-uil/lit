@@ -13,6 +13,7 @@ import com.campus.order.repository.CategoryRepository;
 import com.campus.order.service.ChatService;
 import com.campus.order.service.OrderService;
 import com.campus.order.service.ReportService;
+import com.campus.order.service.UploadService;
 import com.campus.order.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -27,6 +28,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -42,6 +44,7 @@ public class OrderController {
     private final ReportService reportService;
     private final ChatService chatService;
     private final CategoryRepository categoryRepository;
+    private final UploadService uploadService;
 
     /** 从 session 取当前用户 */
     private User current(HttpSession session) {
@@ -194,8 +197,15 @@ public class OrderController {
     @PostMapping("/orders/{id}/submit")
     public String submit(@PathVariable Long id,
                          @RequestParam String finishProof,
+                         @RequestParam(value = "finishImage", required = false) MultipartFile finishImage,
                          HttpSession session) {
-        orderService.submit(id, current(session), finishProof);
+        // 送达照片选填：传了就存到 uploads，并把访问路径写进订单
+        User me = current(session);
+        String imagePath = null;
+        if (finishImage != null && !finishImage.isEmpty()) {
+            imagePath = uploadService.save(finishImage);
+        }
+        orderService.submit(id, me, finishProof, imagePath);
         return "redirect:/orders/" + id;
     }
 

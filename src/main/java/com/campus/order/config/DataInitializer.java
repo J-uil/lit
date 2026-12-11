@@ -8,6 +8,8 @@ import com.campus.order.common.OrderStatus;
 import com.campus.order.common.ReportStatus;
 import com.campus.order.common.Role;
 import com.campus.order.common.SupportStatus;
+import com.campus.order.common.UserStatus;
+import com.campus.order.common.UserType;
 import com.campus.order.common.ViolationType;
 import com.campus.order.entity.*;
 import com.campus.order.repository.*;
@@ -56,6 +58,8 @@ public class DataInitializer implements CommandLineRunner {
             ensureAvatars();      // 老库账号也要补头像
             refreshDemoCards();   // 老库的示例学生证改为按本人信息生成
             ensureDemoFriends();  // 老库也补几条好友与私聊示例
+            normalizeStudentNos(); // 老库的 8 位学号统一补成 11 位
+            ensureDemoTakers();   // 老库也补 4 个接单者演示账号
             return; // 已有数据，不再初始化
         }
 
@@ -73,11 +77,14 @@ public class DataInitializer implements CommandLineRunner {
         User s4 = user("student04", "123456", "陈晨", Role.STUDENT, true, 90, Gender.FEMALE);
 
         /* ---------- 3. 实名认证记录 ---------- */
-        auth(s1, "罗锦涛", "530321200403121234", "20230101", "计算机学院", AuthStatus.APPROVED);
-        auth(s2, "李哲", "530102200301051236", "20230215", "机械工程学院", AuthStatus.APPROVED);
-        auth(s4, "陈晨", "530111200212230018", "20220308", "外国语学院", AuthStatus.APPROVED);
+        auth(s1, "罗锦涛", "530321200403121234", "20230101101", "计算机学院", AuthStatus.APPROVED);
+        auth(s2, "李哲", "530102200301051236", "20230215102", "机械工程学院", AuthStatus.APPROVED);
+        auth(s4, "陈晨", "530111200212230018", "20220308104", "外国语学院", AuthStatus.APPROVED);
         // 待审核：用于演示后台“实名认证审核”
-        auth(s3, "王雨", "530125200405200026", "20230412", "经济管理学院", AuthStatus.PENDING);
+        auth(s3, "王雨", "530125200405200026", "20230412103", "经济管理学院", AuthStatus.PENDING);
+
+        /* ---------- 3.1 四位接单者演示账号（资料齐全、均已实名） ---------- */
+        ensureDemoTakers();
 
         /* ---------- 4. 示例订单 ---------- */
         LocalDateTime now = LocalDateTime.now();
@@ -438,8 +445,63 @@ public class DataInitializer implements CommandLineRunner {
         authRepository.save(a);
     }
 
-    /** 老库平滑升级：把所有人共用的示例学生证换成按本人信息生成的卡面 */
-    private void refreshDemoCards() {
+    /** 补 4 个接单者演示账号：手机号 11 位、学号 11 位、身份证 18 位，且都已实名通过 */
+    private void ensureDemoTakers() {
+        taker("taker01", "周子航", Gender.MALE, "计算机学院", "20230101201",
+                "530102200403151216", "13810001201", 98, 1);
+        taker("taker02", "杨思远", Gender.MALE, "机械工程学院", "20230215202",
+                "530111200309223013", "13810001202", 96, 2);
+        taker("taker03", "赵一鸣", Gender.MALE, "外国语学院", "20230308203",
+                "530125200405181018", "13810001203", 93, 3);
+        taker("taker04", "黄雅琪", Gender.FEMALE, "经济管理学院", "20230412204",
+                "530322200211062020", "13810001204", 99, 4);
+    }
+
+    private void taker(String username, String realName, Gender gender, String college, String studentNo,
+                       String idCard, String phone, int credit, int avatarIndex) {
+        // 已存在就不重复建，保证启动多次也不会重复插入
+        if (userRepository.existsByUsername(username)) {
+            return;
+        }
+        User u = new User();
+        u.setUsername(username);
+        u.setPassword(passwordEncoder.encode("123456"));
+        u.setNickname(realName);
+        u.setPhone(phone);
+        u.setStudentNo(studentNo);
+        u.setCollege(college);
+        u.setGender(gender);
+        u.setAvatar("/avatars/av-" + avatarIndex + ".png");
+        u.setUserType(UserType.TAKER);
+        u.setRole(Role.STUDENT);
+        u.setVerified(true);
+        u.setCreditScore(credit);
+        u.setStatus(UserStatus.ACTIVE);
+        u.setCreatedAt(LocalDateTime.now().minusDays(26 - avatarIndex));
+        userRepository.save(u);
+        // 实名认证记录（学生证面按本人姓名/学号/院系实时生成）
+        auth(u, realName, idCard, studentNo, college, AuthStatus.APPROVED);
+    }
+
+    /** 学号统一 11 位：老库里 8 位的旧学号，在年级后补 000（如 20230101 → 20230000101） */
+    private void normalizeStudentNos() {
+        for (User u : userRepository.findAll()) {
+            String no = u.getStudentNo();
+            if (no != null && no.matches("\\d{8}")) {
+                u.setStudentNo(no.substring(0, 4) + "000" + no.substring(4));
+                userRepository.save(u);
+            }
+        }
+        for (RealNameAuth a : authRepository.findAll()) {
+            String no = a.getStudentNo();
+            if (no != null && no.matches("\\d{8}")) {
+                a.setStudentNo(no.substring(0, 4) + "000" + no.substring(4));
+                authRepository.save(a);
+            }
+        }
+    }
+
+    /** 老库平滑升级：把所有人共用的示例学生证换成按本人信息生成的卡面 */    private void refreshDemoCards() {
         for (RealNameAuth a : authRepository.findAll()) {
             String img = a.getCardImage();
             if (img == null || img.isBlank() || img.startsWith("/uploads/demo-student-card")) {

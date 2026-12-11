@@ -3830,39 +3830,364 @@ textarea:not(:focus):hover {
 .chat-name b, .chat-name a { color: #4f4f4f; }
 .chat-time { color: #8a8a8a; text-shadow: 0 1px 0 rgba(255, 255, 255, .9); }
 
-/* 随手拍背景音乐浮条（单曲循环） */
+/* 随手拍随机背景音乐：液态玻璃播放器（liquid glass） */
 .moment-audio-bar {
     position: fixed;
     right: 18px;
     bottom: 18px;
-    z-index: 900;
+    z-index: 10000;   /* 高于卡皮巴拉(9999)，播放/暂停永远点得到 */
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, .92);
-    border: 1px solid #e5eaf2;
-    box-shadow: 0 8px 22px rgba(19, 35, 66, .16);
+    gap: 10px;
+    width: 300px;
+    padding: 12px 14px;
+    border-radius: 22px;
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .34) 0%, rgba(255, 255, 255, .12) 45%, rgba(255, 255, 255, .26) 100%);
+    border: 1px solid rgba(255, 255, 255, .58);
+    box-shadow:
+        0 18px 42px rgba(12, 26, 45, .28),
+        inset 0 1px 0 rgba(255, 255, 255, .9),
+        inset 0 -1px 0 rgba(255, 255, 255, .3);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    backdrop-filter: blur(22px) saturate(180%);
+    color: #0d2437;
     font-size: 12.5px;
-    color: #1f2d3d;
-    backdrop-filter: blur(8px);
+    overflow: hidden;
+    transform: translateZ(0);
+    transition: transform .28s cubic-bezier(.2, .9, .3, 1.35), box-shadow .28s ease;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
 }
-.moment-audio-bar .ma-icon { font-size: 15px; }
-.moment-audio-bar .ma-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.moment-audio-bar .ma-btn {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    border: none;
-    background: #2b6cf6;
-    color: #fff;
+
+/* 悬停：整块轻轻浮起 + 玻璃高光变亮 */
+.moment-audio-bar:hover {
+    transform: translateY(-3px) scale(1.012);
+    box-shadow:
+        0 24px 52px rgba(12, 26, 45, .34),
+        inset 0 1px 0 rgba(255, 255, 255, .95),
+        inset 0 -1px 0 rgba(255, 255, 255, .34);
+}
+
+/* 按下：回弹压缩，像按在真玻璃上 */
+.moment-audio-bar:active {
+    transform: translateY(-1px) scale(.982);
+    box-shadow:
+        0 10px 26px rgba(12, 26, 45, .26),
+        inset 0 2px 8px rgba(255, 255, 255, .5);
+}
+
+/* 流动的高光层：模拟液态玻璃里的折射光 */
+.mp-sheen {
+    position: absolute;
+    inset: -45% -25%;
+    pointer-events: none;
+    background:
+        radial-gradient(58% 58% at 18% 8%, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0) 62%),
+        radial-gradient(52% 52% at 86% 92%, rgba(120, 200, 255, .5), rgba(120, 200, 255, 0) 66%);
+    filter: blur(7px);
+    opacity: .78;
+    animation: mpSheenFloat 9s ease-in-out infinite alternate;
+}
+
+@keyframes mpSheenFloat {
+    0% { transform: translate3d(-3%, -2%, 0) scale(1); }
+    100% { transform: translate3d(4%, 3%, 0) scale(1.06); }
+}
+
+/* 专辑封面 */
+.mp-cover {
+    position: relative;
+    flex: none;
+    width: 62px;
+    height: 62px;
+    border-radius: 14px;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, #3a2a1c 0%, #7a4a22 48%, #c98a3c 100%);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .45),
+        0 6px 16px rgba(0, 0, 0, .28);
+}
+
+.mp-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 72% 18%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 58%);
+}
+
+.mp-cover-note {
+    position: relative;
+    z-index: 1;
+    font-size: 26px;
+    color: rgba(255, 255, 255, .94);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, .38);
+}
+
+.playing .mp-cover { animation: mpCoverBreath 2.6s ease-in-out infinite; }
+
+@keyframes mpCoverBreath {
+    0%, 100% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45), 0 6px 16px rgba(0, 0, 0, .28); }
+    50% { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .85), 0 8px 22px rgba(60, 140, 255, .35); }
+}
+
+/* 右侧主体 */
+.mp-main {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mp-head { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+
+.mp-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: #0b2233;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, .7);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp-artist { font-size: 11px; color: rgba(11, 34, 51, .62); }
+
+.mp-progress { display: flex; align-items: center; gap: 6px; }
+
+.mp-time {
+    font-size: 10.5px;
+    color: rgba(11, 34, 51, .64);
+    font-variant-numeric: tabular-nums;
+    min-width: 26px;
+    text-align: center;
+}
+
+.mp-track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(11, 34, 51, .2);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .14);
     cursor: pointer;
-    font-size: 12px;
-    line-height: 26px;
-    padding: 0;
+    touch-action: none;
 }
-.moment-audio-bar .ma-btn:hover { background: #1e56d6; }
+
+.mp-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #4ea8ff, #1e6bff);
+    box-shadow: 0 0 10px rgba(60, 140, 255, .6);
+}
+
+.mp-knob {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .38);
+    transition: left .12s linear;
+}
+
+/* 控制按钮：玻璃圆扣 + 按下回弹 */
+.mp-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 1px;
+}
+
+.mp-ctl {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .62);
+    background: rgba(255, 255, 255, .3);
+    color: #12354b;
+    font-size: 11px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    overflow: hidden;
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 3px 10px rgba(10, 30, 50, .16);
+    transition: transform .18s cubic-bezier(.2, .9, .3, 1.5), background .18s ease, box-shadow .18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mp-ctl:hover { transform: translateY(-2px) scale(1.08); background: rgba(255, 255, 255, .48); }
+
+.mp-ctl:active { transform: scale(.86); box-shadow: inset 0 3px 8px rgba(10, 30, 50, .28); }
+
+/* 点击扩散的玻璃涟漪 */
+.mp-ctl::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .9);
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.mp-ctl:active::after {
+    animation: mpRipple .55s ease-out;
+}
+
+@keyframes mpRipple {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: .85; }
+    100% { transform: translate(-50%, -50%) scale(9); opacity: 0; }
+}
+
+.mp-play {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+    color: #0b3a6b;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .92), rgba(205, 232, 255, .62));
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 5px 14px rgba(30, 107, 255, .28);
+}
+
+.playing .mp-play {
+    background: linear-gradient(135deg, #6fb6ff, #2b6cf6);
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 6px 18px rgba(43, 108, 246, .45);
+}
+
+/* 右侧跳动的橙色电平条 */
+.mp-eq {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 26px;
+    padding-bottom: 1px;
+}
+
+.mp-eq i {
+    width: 3px;
+    height: 30%;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #ffb26b, #f97316);
+    opacity: .8;
+    transition: height .2s ease;
+}
+
+.playing .mp-eq i { animation: mpEq .85s ease-in-out infinite; }
+.mp-eq i:nth-child(2) { animation-delay: .12s; }
+.mp-eq i:nth-child(3) { animation-delay: .26s; }
+.mp-eq i:nth-child(4) { animation-delay: .05s; }
+
+/* 播放器：随机模式徽标 + QQ 音乐入口 */
+.mp-artist { display: flex; align-items: center; gap: 6px; }
+
+.mp-mode {
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-size: 10px;
+    color: #0b3a6b;
+    background: rgba(255, 255, 255, .55);
+    border: 1px solid rgba(255, 255, 255, .8);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95);
+    letter-spacing: .5px;
+}
+
+.mp-qq {
+    width: 36px;
+    height: 34px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font-size: 9.5px;
+    line-height: 1.12;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(135deg, #31c27c, #12a35a);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 12px rgba(18, 163, 90, .35);
+    transition: transform .18s cubic-bezier(.2, .9, .3, 1.5), box-shadow .18s ease, filter .18s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mp-qq:hover { transform: translateY(-2px) scale(1.06); filter: brightness(1.06); }
+
+.mp-qq:active { transform: scale(.86); box-shadow: inset 0 2px 8px rgba(0, 60, 30, .3); }
+
+@keyframes mpEq {
+    0%, 100% { height: 24%; opacity: .7; }
+    50% { height: 100%; opacity: 1; }
+}
+
+/* 首页搜索：空关键词不跳转时的视觉提示（红边 + 占位符文案变提示） */
+.hero-search input.kw-empty {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, .14);
+}
+.hero-search input.kw-empty::placeholder {
+    color: #ef4444;
+    opacity: 1;
+}
+
+/* 随手拍页右下角三件套：AI 助手（上）/ 卡皮巴拉（中）/ 音乐播放器（下），
+   三者共用同一条垂直中心线，自上而下排列，互不遮挡 */
+body.page-moments .moment-audio-bar { right: 18px; bottom: 18px; width: 300px; }
+
+/* 中心线：right 18 + 300/2 = 168px */
+body.page-moments .capybara {
+    right: 136px;   /* 168 - 64/2 */
+    bottom: 150px;  /* 播放器约 120 高 + 12 间距 */
+}
+
+body.page-moments .ai-root {
+    right: 110px;   /* 168 - 116/2 */
+    bottom: 226px;  /* 150 + 宠物 64 + 间距 12 */
+}
+
+body.page-moments .ai-fab {
+    width: 116px;
+    justify-content: center;
+    padding: 0 10px;
+}
+
+/* 往上让位后，面板高度同步收一点，避免顶出屏幕 */
+body.page-moments .ai-panel {
+    max-height: calc(100vh - 300px);
+}
+
+@media (max-width: 640px) {
+    body.page-moments .moment-audio-bar { width: 264px; right: 14px; }
+    body.page-moments .capybara { right: 118px; bottom: 148px; }
+    body.page-moments .ai-root { right: 92px; bottom: 224px; }
+}
 
 /* ---------------- 信誉分排行榜 ---------------- */
 .ranking-page { padding-bottom: 40px; }
@@ -4000,4 +4325,68 @@ textarea:not(:focus):hover {
     .rank-row { flex-wrap: wrap; gap: 10px; }
     .rank-score { flex: 1 1 100%; text-align: left; }
     .rank-score-top { justify-content: flex-start; }
+}
+
+/* ===== 提交完成：送达照片上传（帮发布者核对地址） ===== */
+.upload-photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px dashed #c7d2e5;
+    border-radius: 9px;
+    background: #f7f9fc;
+    color: #41507a;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+
+.upload-photo:hover {
+    border-color: #4f7cff;
+    background: #eef3ff;
+    color: #2b4ea8;
+}
+
+.upload-photo input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.upload-photo-name {
+    font-size: 12px;
+    color: #6b7688;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 播放器：已连接本地 QQ 音乐的遥控形态 */
+.qq-mode .mp-progress { display: none; }
+.qq-mode .mp-mode {
+    color: #fff;
+    background: linear-gradient(135deg, #31c27c, #12a35a);
+    border-color: rgba(255, 255, 255, .55);
+    box-shadow: 0 2px 8px rgba(18, 163, 90, .35);
+}
+.qq-mode .mp-eq i { animation: mpEq .85s ease-in-out infinite; }
+.qq-mode .mp-cover { animation: mpCoverBreath 2.6s ease-in-out infinite; }
+/* 播放器：只保留歌名，隐藏歌手 / 副标题 / 模式徽标 */
+.moment-audio-bar .mp-artist { display: none; }
+
+/* 去掉副标题后卡片变矮，三件套中心线同步上移 */
+body.page-moments .capybara { bottom: 132px; }
+body.page-moments .ai-root { bottom: 208px; }
+
+@media (max-width: 640px) {
+    body.page-moments .capybara { bottom: 132px; }
+    body.page-moments .ai-root { bottom: 208px; }
 }

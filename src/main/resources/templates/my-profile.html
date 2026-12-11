@@ -60,6 +60,8 @@
                 <div class="field" style="margin-bottom:12px">
                     <label style="font-size:12px">手机号</label>
                     <input type="tel" name="phone" th:value="${me.phone}" style="height:34px"
+                           maxlength="11" pattern="\d{11}" inputmode="numeric" title="请输入 11 位手机号，可不填"
+                           placeholder="11 位手机号"
                            th:disabled="${me.profileLocked}">
                 </div>
                 <div class="field" style="margin-bottom:12px">

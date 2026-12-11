@@ -78,6 +78,10 @@ public class ServiceOrder {
     @Column(columnDefinition = "TEXT")
     private String finishProof;
 
+    /** 接单者上传的送达照片（/uploads/xxx.png），方便发布者核对地址是否送对 */
+    @Column(length = 255)
+    private String finishImage;
+
     @Column(nullable = false)
     private LocalDateTime createdAt;
 

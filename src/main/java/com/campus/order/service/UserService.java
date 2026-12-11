@@ -32,6 +32,33 @@ public class UserService {
 
     /* ==================== 注册 / 登录 ==================== */
 
+    /* 统一格式校验：学号 11 位、手机号 11 位、身份证 18 位 */
+    public static final int STUDENT_NO_LEN = 11;
+    public static final int PHONE_LEN = 11;
+    public static final int ID_CARD_LEN = 18;
+
+    private static boolean isFixedDigits(String s, int len) {
+        return s != null && s.trim().matches("\\d{" + len + "}");
+    }
+
+    /** 学号必须是 11 位纯数字 */
+    private static String requireStudentNo(String studentNo) {
+        String v = studentNo == null ? "" : studentNo.trim();
+        if (!isFixedDigits(v, STUDENT_NO_LEN)) {
+            throw new BizException("学号必须是 " + STUDENT_NO_LEN + " 位数字");
+        }
+        return v;
+    }
+
+    /** 手机号：选填，填了就必须是 11 位纯数字 */
+    private static String checkPhone(String phone) {
+        String v = phone == null ? "" : phone.trim();
+        if (!v.isEmpty() && !isFixedDigits(v, PHONE_LEN)) {
+            throw new BizException("手机号必须是 " + PHONE_LEN + " 位数字");
+        }
+        return v;
+    }
+
     @Transactional
     public User register(String username, String rawPassword, String nickname, String phone,
                          String studentNo, String college, String avatar, UserType userType,
@@ -42,9 +69,8 @@ public class UserService {
         if (rawPassword == null || rawPassword.length() < 6) {
             throw new BizException("密码至少 6 位");
         }
-        if (studentNo == null || studentNo.trim().length() < 4) {
-            throw new BizException("请填写正确的学号");
-        }
+        String no = requireStudentNo(studentNo);
+        String ph = checkPhone(phone);
         if (college == null || college.trim().isBlank()) {
             throw new BizException("请填写所在学院");
         }
@@ -59,8 +85,8 @@ public class UserService {
         // 密码用 BCrypt 加密存储，数据库里看不到明文
         user.setPassword(passwordEncoder.encode(rawPassword));
         user.setNickname(nickname == null || nickname.isBlank() ? username.trim() : nickname.trim());
-        user.setPhone(phone);
-        user.setStudentNo(studentNo.trim());
+        user.setPhone(ph.isEmpty() ? null : ph);
+        user.setStudentNo(no);
         user.setCollege(college.trim());
         // 未上传头像时，按账号哈希从 6 张默认头像里固定取一张，保证每个账号都有头像
         if (avatar == null || avatar.isBlank()) {
@@ -115,7 +141,8 @@ public class UserService {
         if (nickname != null && !nickname.isBlank()) {
             user.setNickname(nickname.trim());
         }
-        user.setPhone(phone);
+        String ph = checkPhone(phone);
+        user.setPhone(ph.isEmpty() ? null : ph);
         if (gender != null) {
             user.setGender(gender);
         }
@@ -139,12 +166,10 @@ public class UserService {
         if (realName == null || realName.trim().length() < 2) {
             throw new BizException("请填写真实姓名");
         }
-        if (idCard == null || !idCard.matches("\\d{17}[0-9Xx]")) {
-            throw new BizException("身份证号格式不正确");
+        if (idCard == null || !idCard.trim().matches("\\d{17}[0-9Xx]")) {
+            throw new BizException("身份证号必须是 " + ID_CARD_LEN + " 位（最后一位可为 X）");
         }
-        if (studentNo == null || studentNo.trim().length() < 4) {
-            throw new BizException("请填写正确的学号");
-        }
+        String no = requireStudentNo(studentNo);
         if (cardImage == null || cardImage.isBlank()) {
             throw new BizException("请上传学生证或校园卡照片");
         }
@@ -156,7 +181,7 @@ public class UserService {
         auth.setUser(user);
         auth.setRealName(realName.trim());
         auth.setIdCard(idCard.trim().toUpperCase());
-        auth.setStudentNo(studentNo.trim());
+        auth.setStudentNo(no);
         auth.setCollege(college);
         auth.setCardImage(cardImage);
         auth.setFaceImage(faceImage);

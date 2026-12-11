@@ -211,6 +211,13 @@
         if (!pet) {
             return;
         }
+        /* 固定钉在页面右下角：不再监听鼠标、不做跟随插值，
+           位置完全交给 CSS 的 right:22px / bottom:26px，窗口缩放也自动贴边 */
+        pet.style.left = 'auto';
+        pet.style.top = 'auto';
+        pet.classList.remove('following', 'near-left');
+        return;
+
         var SIZE = 64;          // 与 css 中的宽高一致
         var EDGE = 10;          // 离屏幕边缘的安全距离
         var OFF_X = 26;         // 相对鼠标的横向偏移

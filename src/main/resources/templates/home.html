@@ -10,10 +10,32 @@
     <section class="hero">
         <h1>校园里的每件小事，<br>都有人<em>替你跑一趟</em></h1>
         <p>代拿快递、代跑腿、代写文案、代处理杂事 —— 全部实名认证，接单过程全程留痕，告别逃单扯皮。</p>
-        <form class="hero-search" th:action="@{/orders}" method="get">
-            <input type="text" name="kw" placeholder="搜索你需要的服务，如：取快递、打饭、策划书">
+        <form class="hero-search" th:action="@{/orders}" method="get" id="heroSearchForm">
+            <input type="text" name="kw" id="heroSearchInput" placeholder="搜索你需要的服务，如：取快递、打饭、策划书">
             <button class="btn btn-primary" type="submit">搜索需求</button>
         </form>
+        <script>
+            (function () {
+                var form = document.getElementById('heroSearchForm');
+                var input = document.getElementById('heroSearchInput');
+                if (!form || !input) { return; }
+                form.addEventListener('submit', function (e) {
+                    // 空白搜索：纯空格也算空，留在首页不跳转，只给出提示并把焦点放回输入框
+                    if (!input.value.trim()) {
+                        e.preventDefault();
+                        input.value = '';
+                        input.classList.add('kw-empty');
+                        input.placeholder = '请输入关键词后再搜索';
+                        input.focus();
+                        setTimeout(function () { input.classList.remove('kw-empty'); }, 1600);
+                    }
+                });
+                input.addEventListener('input', function () {
+                    input.classList.remove('kw-empty');
+                    input.placeholder = '搜索你需要的服务，如：取快递、打饭、策划书';
+                });
+            })();
+        </script>
         <div class="hero-stats">
             <div><strong th:text="${totalOrders}">0</strong><span>累计需求</span></div>
             <div><strong th:text="${pendingOrders}">0</strong><span>正在等接单</span></div>

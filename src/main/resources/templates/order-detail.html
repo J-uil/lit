@@ -62,6 +62,14 @@
                 <div th:if="${order.finishProof != null}" style="margin:14px 20px;padding:12px 14px;background:#e9f8ef;border-radius:10px">
                     <div style="font-size:12.5px;color:#15803d;font-weight:700">接单者提交的完成说明</div>
                     <div style="white-space:pre-wrap" th:text="${order.finishProof}">已完成</div>
+                    <!-- 送达照片：发布者据此核对地址是否送对 -->
+                    <div th:if="${order.finishImage != null}" style="margin-top:10px">
+                        <div style="font-size:12.5px;color:#15803d;font-weight:700;margin-bottom:6px">送达照片（点开看大图）</div>
+                        <a th:href="${order.finishImage}" target="_blank">
+                            <img th:src="${order.finishImage}" alt="送达照片"
+                                 style="max-width:260px;max-height:260px;border-radius:10px;border:1px solid #cfeeda;display:block">
+                        </a>
+                    </div>
                 </div>
 
                 <!-- 操作区 -->
@@ -87,10 +95,17 @@
                         <details th:if="${canSubmit}" style="flex:1;min-width:280px">
                             <summary class="btn btn-primary" style="list-style:none">提交完成</summary>
                             <form th:action="@{/orders/{id}/submit(id=${order.id})}" method="post"
-                                  style="display:flex;gap:8px;margin-top:10px">
+                                  enctype="multipart/form-data"
+                                  style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
                                 <input type="text" name="finishProof" placeholder="说明完成情况，如：已送到 3 栋 402 门口" required>
+                                <label class="upload-photo" title="上传一张送达照片，方便发布者核对地址">
+                                    📷 送达照片（选填）
+                                    <input type="file" name="finishImage" accept="image/*" class="js-photo-input">
+                                </label>
+                                <span class="upload-photo-name js-photo-name"></span>
                                 <button class="btn btn-primary btn-sm" type="submit">确认提交</button>
                             </form>
+                            <div class="hint">照片会展示给发布者，用来核对是否送到正确地址；支持 jpg / png / gif / webp，最大 5MB。</div>
                         </details>
 
                         <!-- 确认完成 -->
@@ -323,6 +338,26 @@
 <footer th:replace="~{fragments/common :: footer}"></footer>
 <!-- 订单沟通：4 秒轮询刷新（后台聊天页共用同一份脚本） -->
 <script th:src="@{/js/chat.js}" defer></script>
+<script>
+    // 送达照片：选完显示文件名，超过 5MB 直接拦下，避免白等一次上传
+    document.querySelectorAll('.js-photo-input').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var nameBox = input.closest('form').querySelector('.js-photo-name');
+            var f = input.files && input.files[0];
+            if (!f) {
+                if (nameBox) nameBox.textContent = '';
+                return;
+            }
+            if (f.size > 5 * 1024 * 1024) {
+                input.value = '';
+                if (nameBox) nameBox.textContent = '';
+                alert('照片不能超过 5MB，请压缩后再上传');
+                return;
+            }
+            if (nameBox) nameBox.textContent = f.name;
+        });
+    });
+</script>
 </body>
 </html>
 

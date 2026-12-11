@@ -133,6 +133,15 @@ public class OrderService {
 
     @Transactional
     public void submit(Long orderId, User operator, String finishProof) {
+        submit(orderId, operator, finishProof, null);
+    }
+
+    /**
+     * 提交完成。finishImage 为接单者上传的送达照片（可为空），
+     * 发布者确认时能直接看到照片，核对地址是否送对。
+     */
+    @Transactional
+    public void submit(Long orderId, User operator, String finishProof, String finishImage) {
         ServiceOrder order = getById(orderId);
         assertIsAccepter(order, operator);
         if (order.getStatus() != OrderStatus.ACCEPTED && order.getStatus() != OrderStatus.IN_PROGRESS) {
@@ -142,12 +151,16 @@ public class OrderService {
             throw new BizException("请填写完成说明（如已放到宿舍楼下、文件已发送等）");
         }
         order.setFinishProof(finishProof.trim());
+        if (finishImage != null && !finishImage.isBlank()) {
+            order.setFinishImage(finishImage);
+        }
         order.setStatus(OrderStatus.SUBMITTED);
         order.setSubmittedAt(LocalDateTime.now());
         orderRepository.save(order);
 
         writeLog(order, operator, OrderAction.SUBMIT,
-                operator.getDisplayName() + " 提交完成：" + finishProof.trim());
+                operator.getDisplayName() + " 提交完成：" + finishProof.trim()
+                        + (finishImage != null && !finishImage.isBlank() ? "（附送达照片）" : ""));
     }
 
     @Transactional

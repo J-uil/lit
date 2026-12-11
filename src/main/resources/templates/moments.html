@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/common :: head('随手拍')}"></head>
-<body>
+<body class="page-moments">
 <header th:replace="~{fragments/common :: navbar('moments')}"></header>
 <div th:replace="~{fragments/common :: flash}"></div>
 
@@ -14,11 +14,31 @@
         <span class="chip chip-green" th:text="'已发布 ' + ${page.totalElements} + ' 条'">已发布 0 条</span>
     </div>
 
-    <!-- 随手拍背景音乐：播放视频前 45 秒音频，播完后单曲循环 -->
-    <div id="momentAudioBar" class="moment-audio-bar" title="随手拍背景音乐（单曲循环）">
-        <span class="ma-icon">🎵</span>
-        <span class="ma-name" id="maName">随手拍背景音乐</span>
-        <button type="button" id="maToggle" class="ma-btn" title="播放 / 暂停">▶</button>
+    <!-- 随手拍背景音乐：液态玻璃播放器，单曲循环，播完自动重播 -->
+    <div id="momentAudioBar" class="moment-audio-bar" title="随手拍背景音乐">
+        <span class="mp-sheen" aria-hidden="true"></span>
+        <span class="mp-cover"><span class="mp-cover-note">♪</span></span>
+        <div class="mp-main">
+            <div class="mp-head">
+                <span class="mp-title" id="maName">陳平安 - 知我</span>
+                <span class="mp-artist"><span id="maSub">随手拍 · 背景音乐</span><span class="mp-mode" id="maMode">随机</span></span>
+            </div>
+            <div class="mp-progress">
+                <span class="mp-time" id="maCur">0:00</span>
+                <span class="mp-track" id="maTrack">
+                    <span class="mp-fill" id="maFill"></span>
+                    <span class="mp-knob" id="maKnob"></span>
+                </span>
+                <span class="mp-time" id="maDur">0:00</span>
+            </div>
+            <div class="mp-controls">
+                <button type="button" class="mp-ctl" id="maPrev" title="上一首 / 重播">⏮</button>
+                <button type="button" class="mp-ctl mp-play" id="maToggle" title="播放 / 暂停">▶</button>
+                <button type="button" class="mp-ctl" id="maNext" title="随机下一首">⏭</button>
+                <a class="mp-qq" href="qqmusic://" id="maQQ" title="打开本地 QQ 音乐">QQ<br>音乐</a>
+            </div>
+        </div>
+        <span class="mp-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </div>
 
     <div class="moment-wrap">
@@ -186,65 +206,295 @@
     })();
 </script>
 
-<!-- 随手拍背景音乐：播放视频前 45 秒音频，播完后单曲循环 -->
+<!-- 随手拍背景音乐：单曲循环播放，播完自动重播 -->
+<audio id="momentBgAudio" src="/audio/zhiji.ogg" preload="auto"></audio>
 <script>
     (function () {
-        var track = {src: '/audio/moment-theme.mp3', name: '随手拍背景音乐'};
+        /* 本地 QQ 音乐桥（127.0.0.1:9527）：拿不到就退回页面内随机播放 */
+        var BRIDGE = 'http://127.0.0.1:9527';
+
+        /* 页面内备用播放列表，桥没开时随机切这两首 */
+        var PLAYLIST = [
+            { name: '陳平安 - 知我', sub: '随手拍 · 背景音乐', src: '/audio/zhiji.ogg' },
+            { name: '校园随手拍 · 背景音乐', sub: '随手拍 · 背景音乐', src: '/audio/audio-bg.mp3' }
+        ];
+
         var bar = document.getElementById('momentAudioBar');
         var nameEl = document.getElementById('maName');
+        var subEl = document.getElementById('maSub');
+        var modeEl = document.getElementById('maMode');
         var toggle = document.getElementById('maToggle');
-        if (!bar || !toggle) { return; }
+        var audio = document.getElementById('momentBgAudio');
+        var fill = document.getElementById('maFill');
+        var knob = document.getElementById('maKnob');
+        var track = document.getElementById('maTrack');
+        var curEl = document.getElementById('maCur');
+        var durEl = document.getElementById('maDur');
+        var prevBtn = document.getElementById('maPrev');
+        var nextBtn = document.getElementById('maNext');
+        var qqLink = document.getElementById('maQQ');
+        if (!bar || !toggle || !audio) { return; }
 
-        var audio = new Audio();
-        audio.preload = 'auto';
         audio.volume = 0.85;
-        audio.loop = true; // 播完一遍自动循环重播
-        var started = false;
+        audio.loop = false;
 
-        function render() {
-            nameEl.textContent = track.name;
-            toggle.textContent = audio.paused ? '▶' : '⏸';
+        var idx = 0;
+        var unlocked = false;
+        var switching = false;
+        var qqMode = false;      // true = 遥控 QQ 音乐；false = 页面内随机播放
+
+        function fmt(sec) {
+            if (!isFinite(sec) || sec < 0) { sec = 0; }
+            var m = Math.floor(sec / 60);
+            var sec2 = Math.floor(sec % 60);
+            return m + ':' + (sec2 < 10 ? '0' + sec2 : sec2);
         }
 
-        function playTrack() {
-            audio.src = track.src;
+        function paint() {
+            if (qqMode) { return; }
+            var dur = audio.duration || 0;
+            var cur = audio.currentTime || 0;
+            var pct = dur > 0 ? Math.min(100, cur / dur * 100) : 0;
+            if (fill) { fill.style.width = pct + '%'; }
+            if (knob) { knob.style.left = pct + '%'; }
+            if (curEl) { curEl.textContent = fmt(cur); }
+            if (durEl) { durEl.textContent = dur > 0 ? fmt(dur) : '0:00'; }
+        }
+
+        function sync() {
+            var playing = !audio.paused && !audio.ended;
+            toggle.textContent = (qqMode || playing) ? '❚❚' : '▶';
+            bar.classList.toggle('playing', qqMode ? true : playing);
+            toggle.setAttribute('aria-label', (qqMode || playing) ? '暂停' : '播放');
+            paint();
+        }
+
+        /* 调本地桥，700ms 内没响应就当没有桥 */
+        function callBridge(path) {
+            return new Promise(function (resolve) {
+                var done = false;
+                var ctrl = window.AbortController ? new AbortController() : null;
+                var timer = window.setTimeout(function () {
+                    if (done) { return; }
+                    done = true;
+                    if (ctrl) { try { ctrl.abort(); } catch (e) { } }
+                    resolve(false);
+                }, 700);
+                fetch(BRIDGE + path, ctrl ? { signal: ctrl.signal, mode: 'cors' } : { mode: 'cors' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) {
+                        if (done) { return; }
+                        done = true;
+                        window.clearTimeout(timer);
+                        resolve(!!(j && j.ok));
+                    })
+                    .catch(function () {
+                        if (done) { return; }
+                        done = true;
+                        window.clearTimeout(timer);
+                        resolve(false);
+                    });
+            });
+        }
+
+        /* QQ 模式下按 QQ 音乐真实播放内容同步标题 / 播放态 */
+        var nowTimer = null;
+
+        function paintNow(d) {
+            if (!d || !d.ok) { return; }
+            var t = (d.title || '').trim();
+            var a = (d.artist || '').trim();
+            if (t) { nameEl.textContent = t; }
+            var playing = (d.status === 'Playing');
+            toggle.textContent = playing ? '❚❚' : '▶';
+            bar.classList.toggle('playing', playing);
+        }
+
+        function pollNow() {
+            if (!qqMode) { return; }
+
+            fetch(BRIDGE + '/now', { mode: 'cors', cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(paintNow)
+                .catch(function () { });
+        }
+
+        function startNowPolling() {
+            stopNowPolling();
+            pollNow();
+            nowTimer = window.setInterval(pollNow, 3000);
+        }
+
+        function stopNowPolling() {
+            if (nowTimer) { window.clearInterval(nowTimer); nowTimer = null; }
+        }
+
+        function enterQqMode() {
+            if (qqMode) { return; }
+            qqMode = true;
+            bar.classList.add('qq-mode');
+            if (modeEl) { modeEl.textContent = 'QQ音乐'; }
+            try { audio.pause(); } catch (e) { }
+            sync();
+            startNowPolling();
+        }
+
+        function leaveQqMode() {
+            if (!qqMode) { return; }
+            qqMode = false;
+            bar.classList.remove('qq-mode');
+            if (modeEl) { modeEl.textContent = '随机'; }
+            if (subEl) { subEl.textContent = PLAYLIST[idx].sub; }
+            stopNowPolling();
+            sync();
+        }
+
+        function loadTrack(i, autoplay) {
+            idx = (i + PLAYLIST.length) % PLAYLIST.length;
+            var t = PLAYLIST[idx];
+            nameEl.textContent = t.name;
+            if (subEl && !qqMode) { subEl.textContent = t.sub; }
+            audio.src = t.src;
+            try { audio.load(); } catch (e) { }
+            paint();
+            if (autoplay) { start(); }
+        }
+
+        function randomNext() {
+            if (PLAYLIST.length < 2) { loadTrack(0, true); return; }
+            var n = idx;
+            while (n === idx) { n = Math.floor(Math.random() * PLAYLIST.length); }
+            loadTrack(n, true);
+        }
+
+        nameEl.textContent = PLAYLIST[0].name;
+        if (modeEl) { modeEl.textContent = '随机'; }
+        sync();
+        try { audio.load(); } catch (e) { }
+
+        function start() {
             var p = audio.play();
-            if (p && p.catch) {
-                p.catch(function () {
-                    // 浏览器拦截了带声自动播放：等用户第一次点击 / 按键后再播
-                    render();
+            if (p && p.catch) { p.catch(function () { sync(); }); }
+            sync();
+        }
+
+        function stop() {
+            audio.pause();
+            sync();
+        }
+
+        /* 播放 / 暂停：QQ 模式转发给 QQ 音乐，否则控制页面音频 */
+        toggle.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            unlocked = true;
+            if (qqMode) {
+                callBridge('/toggle').then(function (ok) {
+                    if (!ok) { leaveQqMode(); stopNowPolling(); start(); }
                 });
+                return;
             }
-            started = true;
-            render();
+            if (audio.paused) { start(); } else { stop(); }
+        });
+
+        function seekByEvent(ev) {
+            var dur = audio.duration || 0;
+            if (!dur || !track || qqMode) { return; }
+            var rect = track.getBoundingClientRect();
+            var x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
+            var pct = Math.max(0, Math.min(1, x / rect.width));
+            audio.currentTime = pct * dur;
+            paint();
+        }
+        if (track) {
+            var dragging = false;
+            track.addEventListener('pointerdown', function (e) {
+                if (qqMode) { return; }
+                dragging = true;
+                try { track.setPointerCapture(e.pointerId); } catch (err) { }
+                seekByEvent(e);
+            });
+            track.addEventListener('pointermove', function (e) { if (dragging) { seekByEvent(e); } });
+            window.addEventListener('pointerup', function () { dragging = false; });
         }
 
-        // 兜底：若个别浏览器未生效 loop，播完后从头重播
-        audio.addEventListener('ended', function () {
-            audio.currentTime = 0;
-            audio.play().catch(function () {});
-        });
-        audio.addEventListener('play', render);
-        audio.addEventListener('pause', render);
+        /* ⏮ / ⏭：优先切 QQ 音乐，桥不可用就随机切页面音频 */
+        if (prevBtn) {
+            prevBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                callBridge('/prev').then(function (ok) {
+                    if (ok) { enterQqMode(); return; }
+                    leaveQqMode();
+                    if (audio.currentTime > 3) { audio.currentTime = 0; paint(); }
+                    else { loadTrack(idx - 1, true); }
+                });
+            });
+        }
 
-        toggle.addEventListener('click', function () {
-            if (audio.paused) {
-                if (!started) { playTrack(); } else { audio.play().catch(function () {}); }
+        if (nextBtn) {
+            nextBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                callBridge('/next').then(function (ok) {
+                    if (ok) { enterQqMode(); return; }
+                    leaveQqMode();
+                    randomNext();
+                });
+            });
+        }
+
+        /* QQ 按钮：唤起本地 QQ 音乐，并切到遥控模式 */
+        if (qqLink) {
+            qqLink.addEventListener('click', function (e) {
+                e.stopPropagation();
+                callBridge('/open').then(function (ok) {
+                    if (ok) {
+                        enterQqMode();
+                        return;
+                    }
+                    /* 桥没开，退回系统协议，再不行开网页版 */
+                    try {
+                        window.location.href = 'qqmusic://';
+                    } catch (err) { }
+                    window.setTimeout(function () {
+                        if (!document.hidden) { window.open('https://y.qq.com', '_blank'); }
+                    }, 1400);
+                });
+            });
+        }
+
+        bar.addEventListener('pointerdown', function () { unlocked = true; });
+
+        audio.addEventListener('play', sync);
+        audio.addEventListener('pause', sync);
+        audio.addEventListener('timeupdate', paint);
+        audio.addEventListener('loadedmetadata', paint);
+        audio.addEventListener('durationchange', paint);
+        audio.addEventListener('error', function () {
+            if (switching) { return; }
+            switching = true;
+            window.setTimeout(function () { switching = false; }, 800);
+            if (PLAYLIST.length > 1) { randomNext(); } else { bar.style.display = 'none'; }
+        });
+        audio.addEventListener('ended', function () { randomNext(); });
+
+        function unlockOnce() {
+            if (unlocked) { return; }
+            unlocked = true;
+            if (!qqMode) { start(); }
+        }
+        document.addEventListener('pointerdown', unlockOnce, { once: true });
+        document.addEventListener('keydown', unlockOnce, { once: true });
+
+        /* 启动先问一下桥在不在：在就直接进入 QQ 音乐遥控模式 */
+        callBridge('/ping').then(function (ok) {
+            if (ok) {
+                enterQqMode();
             } else {
-                audio.pause();
+                start();
             }
         });
-
-        // 首次交互解锁自动播放（浏览器自动播放策略要求一次用户手势）
-        function unlock() {
-            if (!audio.paused) { return; }
-            if (!started) { playTrack(); } else { audio.play().catch(function () {}); }
-        }
-        document.addEventListener('pointerdown', unlock);
-        document.addEventListener('keydown', unlock);
-
-        // 页面打开即尝试播放
-        playTrack();
+        paint();
+        window.setInterval(paint, 500);
     })();
 </script>
 </body>
