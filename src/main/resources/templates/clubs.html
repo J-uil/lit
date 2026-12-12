@@ -10,33 +10,33 @@
     <div class="page-head">
         <div>
             <h1>社团活动</h1>
-            <p>招新、比赛、展览和体验课，都在这里</p>
+            <p>招新、比赛、展览和体验课，都在这里 · 每场活动都配了现场实拍图</p>
         </div>
         <span class="chip chip-green" th:text="'近期活动 ' + ${clubs.size()} + ' 场'">近期活动 0 场</span>
     </div>
 
-    <div class="order-grid">
-        <div class="order-card" th:each="c : ${clubs}">
-            <div class="top">
-                <span class="cat-chip">
-                    <span th:text="${c.icon}">🎨</span>
-                    <span>社团</span>
-                </span>
-                <span class="chip" th:classappend="${c.tone}" th:text="${c.status}">报名中</span>
+    <div class="market-grid">
+        <article class="market-card" th:each="c : ${clubs}" th:id="${c.id}">
+            <div class="mc-photo">
+                <img th:src="@{${c.photo}}" th:alt="${c.name}" loading="lazy">
+                <span class="mc-tag">社团</span>
+                <span class="mc-cond" th:classappend="${c.tone}" th:text="${c.status}">报名中</span>
             </div>
-            <h4 th:text="${c.name}">活动名称</h4>
-            <p class="desc" th:text="${c.desc}">活动介绍</p>
-            <div class="meta">
-                <span th:text="'🕒 ' + ${c.time}">时间</span>
-                <span th:text="'📍 ' + ${c.place}">地点</span>
-            </div>
-            <div class="bottom">
-                <div class="reward-row">
-                    <span style="font-size:12.5px;color:#4b5563;font-weight:600" th:text="${c.host}">主办方</span>
+            <div class="mc-body">
+                <h3 th:text="${c.name}">活动名称</h3>
+                <p th:text="${c.desc}">活动介绍</p>
+                <div class="mc-meta">
+                    <span>🕒 <span th:text="${c.time}">时间</span></span>
+                    <span>📍 <span th:text="${c.place}">地点</span></span>
                 </div>
-                <span class="btn btn-primary btn-sm">查看详情</span>
+                <div class="mc-foot">
+                    <div>
+                        <span style="font-size:12.5px;color:#4b5563;font-weight:600" th:text="${c.host}">主办方</span>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{'/clubs#' + ${c.id}}">查看详情</a>
+                </div>
             </div>
-        </div>
+        </article>
     </div>
 
     <div class="card empty" th:if="${clubs.isEmpty()}">
