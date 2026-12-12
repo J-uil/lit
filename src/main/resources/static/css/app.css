@@ -4739,6 +4739,54 @@ body.page-moments .ai-root { bottom: 208px; }
     .mcx-ch { flex: none; width: 200px; }
 }
 @media (max-width: 620px) { .market-grid { grid-template-columns: 1fr; } }
+/* ============ 平台页整页照片背景（社团活动 / 集市 / 失物招领） ============ */
+.platform-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+.platform-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 40%;
+    transform: scale(1.02);
+    filter: saturate(1.06);
+}
+.platform-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(247, 251, 255, .52) 0%, rgba(240, 247, 255, .66) 42%, rgba(246, 250, 255, .8) 100%),
+        radial-gradient(circle at 82% 8%, rgba(255, 255, 255, .35), transparent 55%);
+}
+/* 背景图页面：卡片做成磨砂玻璃，让底图在卡片上若隐若现 */
+.platform-bg ~ main .order-card,
+.platform-bg ~ main .market-card,
+.platform-bg ~ main .lost-card,
+.platform-bg ~ main .mcx-side,
+.platform-bg ~ main .mcx-main {
+    background: rgba(255, 255, 255, .86);
+    -webkit-backdrop-filter: blur(12px) saturate(1.05);
+    backdrop-filter: blur(12px) saturate(1.05);
+    border-color: rgba(255, 255, 255, .7);
+}
+.platform-bg ~ main .order-card:hover,
+.platform-bg ~ main .market-card:hover,
+.platform-bg ~ main .lost-card:hover {
+    background: rgba(255, 255, 255, .94);
+}
+/* 背景图页：页头文字加一层柔光描边，压在照片上也看得清 */
+.platform-bg ~ main .page-head h1,
+.platform-bg ~ main .page-head p,
+.platform-bg ~ main .page-head .chip {
+    text-shadow: 0 1px 2px rgba(255, 255, 255, .95), 0 0 14px rgba(255, 255, 255, .9);
+}
+.platform-bg ~ main .page-head p { color: #46505f; font-weight: 500; }
+.platform-bg ~ main .page-head h1 { color: #1b2634; }
 
    校园生活化 · 价格体系组件（2026-12 高级完善）
    1) Hero 信任徽章 + 热门价格条   2) 分类卡参考价角标
