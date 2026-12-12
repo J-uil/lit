@@ -56,7 +56,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/chat/unread",
                         "/trade/**",
                         "/lostfound/*/message",
-                        "/market/chat/*/send"
+                        "/market/chat/*/send",
+                        "/clubs/*/discuss/send"
                 );
     }
 

@@ -3,6 +3,7 @@ package com.campus.order.controller;
 import com.campus.order.config.LoginInterceptor;
 import com.campus.order.entity.User;
 import com.campus.order.repository.UserRepository;
+import com.campus.order.service.ClubChatService;
 import com.campus.order.service.LostFoundChatService;
 import com.campus.order.service.MarketChatService;
 import jakarta.servlet.http.HttpSession;
@@ -29,6 +30,7 @@ import java.util.Map;
 public class PlatformController {
 
     private final LostFoundChatService lostFoundChatService;
+    private final ClubChatService clubChatService;
     private final MarketChatService marketChatService;
     private final UserRepository userRepository;
 
@@ -122,7 +124,17 @@ public class PlatformController {
 
     @GetMapping("/clubs")
     public String clubs(Model model) {
-        model.addAttribute("clubs", List.of(
+        List<Map<String, Object>> clubs = clubs();
+        for (Map<String, Object> c : clubs) {
+            c.put("talkCount", clubChatService.list(String.valueOf(c.get("id"))).size());
+        }
+        model.addAttribute("clubs", clubs);
+        return "clubs";
+    }
+
+    /** 社团活动数据（列表页与讨论区共用） */
+    private List<Map<String, Object>> clubs() {
+        return new ArrayList<>(List.of(
                 row("id", "c-01", "photo", "/images/clubs/cl-anime.jpg", "icon", "🎨", "status", "报名中", "tone", "chip-green",
                         "name", "动漫社 2026 春季招新",
                         "host", "动漫社 · 社长 王雨",
@@ -149,8 +161,47 @@ public class PlatformController {
                         "time", "周四 18:30", "place", "艺术楼 B105",
                         "desc", "社里提供 10 把琴，先到先得；一节课能弹会一首完整的歌。")
         ));
-        return "clubs";
     }
+
+    /** 单个社团活动的讨论区 */
+    @GetMapping("/clubs/{id}/discuss")
+    public String clubDiscuss(@PathVariable("id") String id, Model model, HttpSession session) {
+        List<Map<String, Object>> clubs = clubs();
+        Map<String, Object> active = null;
+        for (Map<String, Object> c : clubs) {
+            c.put("talkCount", clubChatService.list(String.valueOf(c.get("id"))).size());
+            if (String.valueOf(c.get("id")).equals(id)) {
+                active = c;
+            }
+        }
+        if (active == null) {
+            return "redirect:/clubs";
+        }
+        Object uid = session.getAttribute(LoginInterceptor.SESSION_UID);
+        model.addAttribute("clubs", clubs);
+        model.addAttribute("active", active);
+        model.addAttribute("activeId", id);
+        model.addAttribute("messages", clubChatService.list(id));
+        model.addAttribute("myUid", uid == null ? -1L : uid);
+        return "club-discuss";
+    }
+
+    /** 在社团活动讨论区发消息 */
+    @PostMapping("/clubs/{id}/discuss/send")
+    public String sendClubDiscuss(@PathVariable("id") String id,
+                                  @RequestParam("text") String text,
+                                  HttpSession session) {
+        Object uid = session.getAttribute(LoginInterceptor.SESSION_UID);
+        User user = uid == null ? null : userRepository.findById((Long) uid).orElse(null);
+        if (user == null) {
+            return "redirect:/login";
+        }
+        if (text != null && !text.trim().isEmpty()) {
+            clubChatService.add(id, user, text);
+        }
+        return "redirect:/clubs/" + id + "/discuss#bottom";
+    }
+
 
     @GetMapping("/lostfound")
     public String lostfound(Model model) {

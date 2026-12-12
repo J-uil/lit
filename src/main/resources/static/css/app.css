@@ -4791,6 +4791,31 @@ body.page-moments .ai-root { bottom: 208px; }
 .mc-cond.chip-green { color: #16a34a; }
 .mc-cond.chip-blue { color: #2563eb; }
 .mc-cond.chip-orange { color: #ea580c; }
+/* ============ 社团活动讨论区 ============ */
+.cd-hero { position: relative; height: 186px; overflow: hidden; }
+.cd-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cd-hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, .92) 100%);
+}
+.mc-status {
+    position: absolute;
+    right: 14px;
+    top: 14px;
+    padding: 3px 11px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #16a34a;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 2px 8px rgba(19, 35, 66, .16);
+}
+.cd-info { padding: 14px 16px 6px; }
+.cd-info h2 { margin: 0 0 6px; font-size: 18px; color: #1b2634; }
+.cd-info p { margin: 0 0 9px; font-size: 13px; line-height: 1.7; color: #5b6675; }
+.cd-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: #8a94a6; }
 
    校园生活化 · 价格体系组件（2026-12 高级完善）
    1) Hero 信任徽章 + 热门价格条   2) 分类卡参考价角标

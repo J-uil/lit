@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/common :: head('社团讨论区')}"></head>
+<body>
+<div class="platform-bg" aria-hidden="true"><img th:src="@{/images/backgrounds/clubs-bg.jpg}" alt=""></div>
+<header th:replace="~{fragments/common :: navbar('clubs')}"></header>
+<div th:replace="~{fragments/common :: flash}"></div>
+
+<main class="container">
+    <div class="page-head">
+        <div>
+            <h1>社团讨论区</h1>
+            <p>左边切换活动，右边聊细节 · 接单者 / 发布者 / 管理员 / 超级管理员都能进来</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" th:href="@{/clubs}">← 回到社团活动</a>
+    </div>
+
+    <div class="mcx">
+        <aside class="mcx-side">
+            <div class="mcx-side-title">活动房间 <span th:text="'(' + ${clubs.size()} + ')'">(5)</span></div>
+            <a class="mcx-ch" th:each="c : ${clubs}"
+               th:classappend="${c.id == activeId ? 'on' : ''}"
+               th:href="@{/clubs/{id}/discuss(id=${c.id})}">
+                <img th:src="@{${c.photo}}" th:alt="${c.name}">
+                <div class="mcx-ch-text">
+                    <strong th:text="${c.name}">活动</strong>
+                    <span>
+                        <em th:text="${c.status}">报名中</em>
+                        <i th:text="${'💬 ' + c.talkCount}">💬 0</i>
+                    </span>
+                </div>
+            </a>
+        </aside>
+
+        <section class="mcx-main">
+            <div class="cd-hero">
+                <img th:src="@{${active.photo}}" th:alt="${active.name}">
+                <span class="mc-status" th:text="${active.status}">报名中</span>
+            </div>
+            <div class="cd-info">
+                <h2 th:text="${active.name}">活动名称</h2>
+                <p th:text="${active.desc}">活动介绍</p>
+                <div class="cd-meta">
+                    <span>🕒 <span th:text="${active.time}">时间</span></span>
+                    <span>📍 <span th:text="${active.place}">地点</span></span>
+                    <span>👥 <span th:text="${active.host}">主办方</span></span>
+                </div>
+            </div>
+
+            <div class="mcx-stream" id="bottom">
+                <div class="mcx-day">讨论区 · 有问题直接问主办方</div>
+                <div class="mcx-msg" th:each="m : ${messages}"
+                     th:classappend="${m.uid == myUid ? 'me' : ''}">
+                    <span class="mcx-av" th:classappend="${m.roleColor}" th:text="${m.letter}">李</span>
+                    <div class="mcx-bubble">
+                        <div class="mcx-meta">
+                            <strong th:text="${m.name}">李哲</strong>
+                            <em th:classappend="${m.roleColor}" th:text="${m.roleLabel}">接单者</em>
+                            <span th:text="${m.time}">12:30</span>
+                        </div>
+                        <p th:text="${m.text}">消息内容</p>
+                    </div>
+                </div>
+                <div class="mcx-empty" th:if="${messages.isEmpty()}">还没有人发言，你可以第一个提问</div>
+            </div>
+
+            <form class="mcx-input" th:if="${currentUser != null}"
+                  th:action="@{/clubs/{id}/discuss/send(id=${activeId})}" method="post">
+                <input type="text" name="text" maxlength="120" placeholder="问报名方式、集合地点、要带什么…（回车发送）" required autocomplete="off">
+                <button class="btn btn-primary btn-sm" type="submit">发送</button>
+            </form>
+            <div class="mcx-input mcx-guest" th:if="${currentUser == null}">
+                <span>登录后才能参与讨论</span>
+                <a class="btn btn-primary btn-sm" th:href="@{/login}">去登录</a>
+            </div>
+        </section>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>
