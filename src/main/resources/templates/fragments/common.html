@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · 校园接单'">校园接单</title>
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261212f')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261215a')}">
     <!-- 全站动效脚本（入场、导航滑片、涟漪、数字滚动、视差、分层雪花） -->
     <script th:src="@{/js/ui.js}" defer></script>
     <!-- 右下角 AI 助手（问答接口 /api/ai/chat） -->
@@ -37,9 +37,6 @@
             <a th:if="${currentUser != null}" th:href="@{/chat}" data-chat-nav
                th:classappend="${active == 'chat' or active == 'lobby'} ? 'on'">💬 聊天</a>
             <a th:if="${currentUser != null}" th:href="@{/moments}" th:classappend="${active == 'moments'} ? 'on'">📷 随手拍</a>
-            <!-- 管理入口：只有管理员渲染，接单者 / 发布者看不到这一项 -->
-            <a class="nav-admin" th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
-               th:href="@{/admin/dashboard}">⚙ 后台管理</a>
         </nav>
         <div class="nav-right">
             <th:block th:if="${currentUser != null}">
@@ -59,6 +56,10 @@
                 <form class="nav-logout" th:action="@{/logout}" method="post" style="margin:0">
                     <button class="btn btn-ghost btn-sm" type="submit">退出</button>
                 </form>
+                <!-- 管理入口：放在「退出」后面，只有管理员 / 超级管理员能看到 -->
+                <a class="btn btn-primary btn-sm nav-admin" th:if="${currentUser.role.name() == 'ADMIN'}"
+                   th:href="@{/admin/dashboard}"
+                   th:title="${currentUser.superAdmin ? '超级管理员后台' : '管理员后台'}">⚙ 后台管理</a>
             </th:block>
             <th:block th:if="${currentUser == null}">
                 <a class="btn btn-ghost btn-sm" th:href="@{/login}">登录</a>
