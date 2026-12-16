@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · 校园接单'">校园接单</title>
-    <link rel="stylesheet" th:href="@{/css/app.css(v='20261215a')}">
+    <link rel="stylesheet" th:href="@{/css/app.css(v='20261216a')}">
     <!-- 全站动效脚本（入场、导航滑片、涟漪、数字滚动、视差、分层雪花） -->
-    <script th:src="@{/js/ui.js}" defer></script>
+    <script th:src="@{/js/ui.js(v='20261216a')}" defer></script>
     <!-- 右下角 AI 助手（问答接口 /api/ai/chat） -->
     <script th:src="@{/js/ai-assistant.js}" defer></script>
     <!-- 全站消息提醒：新消息提示音 + 导航角标（订单沟通 / 在线客服 / 聊天室） -->
@@ -22,6 +22,8 @@
             <span class="logo-mark">校</span>
             <span>校园接单</span>
         </a>
+        <div class="nav-scroll">
+        <button class="nav-arrow nav-arrow-left" type="button" aria-label="导航向左滑动" tabindex="-1">‹</button>
         <nav class="nav-links">
             <a th:href="@{/}" th:classappend="${active == 'home'} ? 'on'">首页</a>
             <a th:href="@{/orders}" th:classappend="${active == 'orders'} ? 'on'">订单大厅</a>
@@ -38,6 +40,8 @@
                th:classappend="${active == 'chat' or active == 'lobby'} ? 'on'">💬 聊天</a>
             <a th:if="${currentUser != null}" th:href="@{/moments}" th:classappend="${active == 'moments'} ? 'on'">📷 随手拍</a>
         </nav>
+        <button class="nav-arrow nav-arrow-right" type="button" aria-label="导航向右滑动" tabindex="-1">›</button>
+    </div>
         <div class="nav-right">
             <th:block th:if="${currentUser != null}">
                 <a class="user-mini" th:href="@{/my/profile}">

@@ -1209,10 +1209,103 @@
         }, true);
     }
 
+    /* ---------------- 13) 导航可滑动：滚轮横向滚动 + 按住拖动 + 左右箭头 ---------------- */
+    function initNavScroll() {
+        var wrap = document.querySelector('.nav-scroll');
+        if (!wrap) { return; }
+        var links = wrap.querySelector('.nav-links');
+        if (!links) { return; }
+        var arrowL = wrap.querySelector('.nav-arrow-left');
+        var arrowR = wrap.querySelector('.nav-arrow-right');
+
+        function overflowing() {
+            return links.scrollWidth - links.clientWidth > 1;
+        }
+        function measureOverflow() {
+            wrap.classList.remove('has-overflow');
+            if (overflowing()) {
+                wrap.classList.add('has-overflow');
+                // 加上箭头后菜单区变窄，若此刻已放得下就不用显示箭头
+                if (!overflowing()) { wrap.classList.remove('has-overflow'); }
+            }
+        }
+        function update() {
+            var max = links.scrollWidth - links.clientWidth;
+            wrap.classList.toggle('can-left', links.scrollLeft > 2);
+            wrap.classList.toggle('can-right', links.scrollLeft < max - 2);
+        }
+        function step(dir) {
+            var amount = Math.max(160, Math.round(links.clientWidth * 0.6));
+            links.scrollBy({ left: dir * amount, behavior: 'smooth' });
+        }
+        if (arrowL) { arrowL.addEventListener('click', function () { step(-1); }); }
+        if (arrowR) { arrowR.addEventListener('click', function () { step(1); }); }
+
+        // 鼠标滚轮：在导航上滚 = 横向滑动导航
+        links.addEventListener('wheel', function (e) {
+            if (!overflowing()) { return; }
+            var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            if (!delta) { return; }
+            e.preventDefault();
+            links.scrollLeft += delta;
+        }, { passive: false });
+
+        // 按住鼠标左右拖动
+        var dragging = false, moved = false, startX = 0, startLeft = 0;
+        links.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'touch' || e.button !== 0 || !overflowing()) { return; }
+            dragging = true;
+            moved = false;
+            startX = e.clientX;
+            startLeft = links.scrollLeft;
+        });
+        window.addEventListener('pointermove', function (e) {
+            if (!dragging) { return; }
+            var dx = e.clientX - startX;
+            if (!moved && Math.abs(dx) > 5) {
+                moved = true;
+                links.classList.add('is-dragging');
+            }
+            if (moved) {
+                links.scrollLeft = startLeft - dx;
+            }
+        });
+        function endDrag() {
+            if (!dragging) { return; }
+            dragging = false;
+            links.classList.remove('is-dragging');
+            if (moved) {
+                // 拖完松手不算点击，避免误跳页面
+                var swallow = function (ev) { ev.preventDefault(); ev.stopPropagation(); };
+                links.addEventListener('click', swallow, true);
+                setTimeout(function () { links.removeEventListener('click', swallow, true); }, 0);
+            }
+            moved = false;
+        }
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+
+        links.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', function () { measureOverflow(); update(); });
+
+        // 链接不参与原生拖拽，否则按住滑动会拖出链接幽灵图
+        Array.prototype.forEach.call(links.querySelectorAll('a'), function (a) { a.draggable = false; });
+
+        measureOverflow();
+        // 当前页面对应的菜单项先滑到可见位置（如进入「随手拍」页时自动露出 📷 随手拍）
+        var activeLink = links.querySelector('a.on');
+        if (activeLink && overflowing()) {
+            var target = activeLink.offsetLeft - (links.clientWidth - activeLink.offsetWidth) / 2;
+            links.scrollLeft = Math.max(0, Math.min(target, links.scrollWidth - links.clientWidth));
+        }
+        update();
+    }
+
     /* ---------------- 启动 ---------------- */
     function boot() {
         try { initReveal(); } catch (e) { }
         try { initNavGlide(); } catch (e) { }
+        try { initNavScroll(); } catch (e) { }
         try { initRipple(); } catch (e) { }
         try { initCountUp(); } catch (e) { }
         try { initHeroParallax(); } catch (e) { }
