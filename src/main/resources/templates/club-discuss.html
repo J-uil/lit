@@ -36,6 +36,18 @@
             <div class="cd-hero">
                 <img th:src="@{${active.photo}}" th:alt="${active.name}">
                 <span class="mc-status" th:text="${active.status}">报名中</span>
+                <!-- 右上角：本场社团活动的视频（开始 / 暂停 / 放大） -->
+                <div class="club-video" id="clubVideo"
+                     th:attr="data-src=@{${active.video}},data-title=${active.name}">
+                    <video id="clubVideoEl" th:poster="@{${active.photo}}" preload="none" playsinline></video>
+                    <button class="cv-play" type="button" aria-label="开始播放">▶</button>
+                    <div class="cv-bar">
+                        <button class="cv-btn cv-toggle" type="button">▶ 开始</button>
+                        <span class="cv-time">0:00</span>
+                        <span class="cv-progress"><i></i></span>
+                        <button class="cv-btn cv-zoom" type="button">⛶ 放大</button>
+                    </div>
+                </div>
             </div>
             <div class="cd-info">
                 <h2 th:text="${active.name}">活动名称</h2>
@@ -76,6 +88,104 @@
         </section>
     </div>
 </main>
+
+<!-- 放大查看活动视频的弹层：可继续播放 / 暂停 / 拖动进度 / 全屏 -->
+<div class="cv-modal" id="cvModal" hidden role="dialog" aria-modal="true" aria-label="放大查看活动视频">
+    <div class="cv-modal-box">
+        <div class="cv-modal-head">
+            <strong class="cv-modal-title">活动视频</strong>
+            <div class="cv-modal-actions">
+                <button class="cv-btn cv-modal-toggle" type="button">▶ 播放</button>
+                <button class="cv-btn cv-modal-close" type="button">✕ 关闭</button>
+            </div>
+        </div>
+        <div class="cv-modal-body"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var box = document.getElementById('clubVideo');
+    var modal = document.getElementById('cvModal');
+    if (!box || !modal) { return; }
+    var video = box.querySelector('video');
+    var playBtn = box.querySelector('.cv-toggle');
+    var bigPlay = box.querySelector('.cv-play');
+    var zoomBtn = box.querySelector('.cv-zoom');
+    var timeEl = box.querySelector('.cv-time');
+    var fill = box.querySelector('.cv-progress i');
+    var modalBody = modal.querySelector('.cv-modal-body');
+    var modalTitle = modal.querySelector('.cv-modal-title');
+    var modalToggle = modal.querySelector('.cv-modal-toggle');
+    var modalClose = modal.querySelector('.cv-modal-close');
+    var src = box.getAttribute('data-src');
+    var loaded = false, inModal = false;
+
+    function fmt(t) {
+        t = Math.max(0, Math.floor(t || 0));
+        var m = Math.floor(t / 60), s = t % 60;
+        return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    function ensureLoaded() {
+        if (!loaded && src) { video.src = src; loaded = true; }
+    }
+    function refresh() {
+        var playing = !video.paused && !video.ended;
+        playBtn.textContent = playing ? '⏸ 暂停' : '▶ 开始';
+        modalToggle.textContent = playing ? '⏸ 暂停' : '▶ 播放';
+        bigPlay.style.display = (playing || inModal) ? 'none' : '';
+        box.classList.toggle('is-playing', playing);
+        timeEl.textContent = fmt(video.currentTime);
+        var d = video.duration;
+        fill.style.width = (d && isFinite(d) ? Math.min(100, video.currentTime / d * 100) : 0) + '%';
+    }
+    function toggle() {
+        ensureLoaded();
+        if (video.paused || video.ended) {
+            video.play().catch(function () {});
+        } else {
+            video.pause();
+        }
+    }
+
+    playBtn.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
+    bigPlay.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
+    modalToggle.addEventListener('click', function (e) { e.stopPropagation(); toggle(); });
+    video.addEventListener('click', function () { if (!inModal) { toggle(); } });
+    video.addEventListener('play', refresh);
+    video.addEventListener('pause', refresh);
+    video.addEventListener('ended', refresh);
+    video.addEventListener('timeupdate', refresh);
+    video.addEventListener('loadedmetadata', refresh);
+
+    function openModal() {
+        if (inModal) { return; }
+        inModal = true;
+        modalTitle.textContent = (box.getAttribute('data-title') || '活动') + ' · 活动视频';
+        video.controls = true;
+        modalBody.appendChild(video);
+        modal.hidden = false;
+        requestAnimationFrame(function () { modal.classList.add('show'); });
+        document.body.classList.add('cv-no-scroll');
+        refresh();
+    }
+    function closeModal() {
+        if (!inModal) { return; }
+        inModal = false;
+        video.pause();
+        video.controls = false;
+        box.insertBefore(video, bigPlay);
+        modal.classList.remove('show');
+        modal.hidden = true;
+        document.body.classList.remove('cv-no-scroll');
+        refresh();
+    }
+    zoomBtn.addEventListener('click', function (e) { e.stopPropagation(); openModal(); });
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) { if (e.target === modal) { closeModal(); } });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && inModal) { closeModal(); } });
+})();
+</script>
 
 <footer th:replace="~{fragments/common :: footer}"></footer>
 </body>

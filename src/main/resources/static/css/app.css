@@ -4800,9 +4800,10 @@ body.page-moments .ai-root { bottom: 208px; }
     inset: 0;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0) 42%, rgba(255, 255, 255, .92) 100%);
 }
+/* 状态标签挪到左上角，右上角让给本场活动的视频 */
 .mc-status {
     position: absolute;
-    right: 14px;
+    left: 14px;
     top: 14px;
     padding: 3px 11px;
     border-radius: 99px;
@@ -4811,6 +4812,154 @@ body.page-moments .ai-root { bottom: 208px; }
     color: #16a34a;
     background: rgba(255, 255, 255, .94);
     box-shadow: 0 2px 8px rgba(19, 35, 66, .16);
+}
+/* ============ 社团讨论区右上角：本场活动视频（开始 / 暂停 / 放大） ============ */
+.club-video {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: clamp(190px, 27%, 250px);
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0b1220;
+    border: 1.5px solid rgba(255, 255, 255, .88);
+    box-shadow: 0 10px 24px rgba(15, 30, 55, .30);
+    z-index: 3;
+}
+.club-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #000;
+    cursor: pointer;
+}
+.cv-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, .92);
+    color: #1b7a4a;
+    font-size: 16px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    padding: 0 0 0 3px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    transition: transform .15s ease, background .2s ease;
+}
+.cv-play:hover { transform: translate(-50%, -50%) scale(1.08); background: #fff; }
+.cv-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 16px 8px 6px;
+    background: linear-gradient(180deg, rgba(5, 10, 20, 0), rgba(5, 10, 20, .78));
+}
+.cv-btn {
+    flex: none;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 99px;
+    border: none;
+    background: rgba(255, 255, 255, .92);
+    color: #173021;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: inherit;
+    transition: background .2s ease, transform .12s ease;
+}
+.cv-btn:hover { background: #fff; }
+.cv-btn:active { transform: scale(.95); }
+.cv-time {
+    flex: none;
+    font-size: 10.5px;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+.cv-progress {
+    flex: 1;
+    min-width: 18px;
+    height: 3px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, .28);
+    overflow: hidden;
+}
+.cv-progress i {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 3px;
+    background: #4ade80;
+    transition: width .15s linear;
+}
+/* 放大弹层 */
+.cv-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(8, 15, 30, .72);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity .2s ease;
+}
+.cv-modal[hidden] { display: none; }
+.cv-modal.show { opacity: 1; }
+.cv-modal-box {
+    width: min(920px, 94vw);
+    background: rgba(255, 255, 255, .97);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .45);
+    transform: scale(.94);
+    transition: transform .22s ease;
+}
+.cv-modal.show .cv-modal-box { transform: scale(1); }
+.cv-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e8eef6;
+}
+.cv-modal-title { font-size: 14.5px; color: #1b2634; }
+.cv-modal-actions { display: flex; gap: 8px; }
+.cv-modal-actions .cv-btn {
+    height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+    background: #eef4ff;
+    color: #1d4ed8;
+}
+.cv-modal-actions .cv-btn:hover { background: #dbe7ff; }
+.cv-modal-actions .cv-modal-close { background: #f1f5f9; color: #334155; }
+.cv-modal-actions .cv-modal-close:hover { background: #e2e8f0; }
+.cv-modal-body { background: #000; }
+.cv-modal-body video { width: 100%; max-height: 72vh; display: block; background: #000; }
+body.cv-no-scroll { overflow: hidden; }
+@media (max-width: 620px) {
+    .club-video { width: 168px; top: 8px; right: 8px; }
+    .cv-modal { padding: 10px; }
 }
 .cd-info { padding: 14px 16px 6px; }
 .cd-info h2 { margin: 0 0 6px; font-size: 18px; color: #1b2634; }
